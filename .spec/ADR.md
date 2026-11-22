@@ -211,3 +211,45 @@ host restart as today. Plan: `.spec/plans/multi-session-boards-plan.md`.
 **Decision:** The repository ships no guard engine and no guard rules. It keeps only the visualization contract: an `errorOccurred` line with `status: 'blocked'` closes the open call at the Hooks station (or lands there alone), fault-counted and alarm-drawn. Policy hooks belong to the project and are installed there; this repository's own guards stay local and untracked under `.github/hooks/`.
 
 **Rationale:** The two guards encoded this repository's rules, not the product's. Shipping them invited foreign projects to install rules they do not need and put project-specific policy in the app's source. The visualization is the reusable part; a project can write its own `preToolUse` guard and report a denial through the same names-only line.
+
+### ADR-012: File Orbit is a second projection; replay is host-side and deterministic
+
+**Status:** Accepted
+
+**Decision:** The File Orbit view is a pure projection of the same `Board` the
+stations view draws — one apply path, two projections — and both tabs are fed by
+the same SSE stream. Replay is host-side over the events file: a separate
+`ApplierState` is rebuilt from events at or before a cursor, `clock` frames carry
+mode, cursor, rate, speed and epoch, and the live state keeps applying but stays
+unpublished until `exit`. Every orbit angle, arc span, alpha and radius is a pure
+function of `(board, now, setup, paused)`; presentation caches only smooth
+drawing and are cleared on an epoch change.
+
+**Rationale:** A second apply path would let the tabs disagree and make replay
+untestable. The product had no replay mode — only the demo's fake clock could
+rewind — while the File Orbit specification assumes one, so replay is added once,
+host-side, where the events file already is. Determinism comes from using event
+timestamps rather than wall-clock time and from clearing presentation state on a
+seek. Plan: `.spec/plans/file-orbit-view-plan.md`.
+
+### ADR-013: A file's identity is its reduced tail; LOC is a producer-side figure
+
+**Status:** Accepted
+
+**Decision:** A file's map identity is the last two path parts the hook already
+writes (`tail`). A call may carry up to eight such files in `HookEvent.files`,
+each with an optional line count (`loc`) and an `locEstimated` flag. The hook is
+the only component that sees the full path, and it never writes it: it reads only
+files inside the workspace, bounded in size, counts newlines or estimates from
+the file size, and caches the result in a mode-`0600` temp file keyed by
+`sha1(path)` — no path and no content. The app and the page receive tails and
+figures only.
+
+**Rationale:** File Orbit needs a stable key and a size cue without weakening
+ADR-002. A full path would be a privacy regression and a directory-dependent
+identity; the tail is the name the map already uses. LOC is a figure, not
+content, and the producer is the only place the full path exists. Consequences:
+two files with the same tail merge into one planet; a path outside the workspace
+keeps its tail but gets no LOC; search results and patch bodies are never read,
+so a search hit cannot become a planet. Plan:
+`.spec/plans/file-orbit-view-plan.md`.
