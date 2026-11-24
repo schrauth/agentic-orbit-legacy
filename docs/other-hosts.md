@@ -1,15 +1,34 @@
 # Other IDEs and agent hosts
 
-Agentic Orbit ships a **ready-made adapter** for GitHub Copilot in VS Code today. The map is not inside the editor: a small Node host watches one JSONL file and serves a local page. That split is the extension point. Another IDE or agent harness — a different editor's agent, a terminal agent or a custom harness — can feed the same map through its own producer, while the app's host, board, page and optional proxy stay as they are. The wire format is frozen at `v: 1`: a port adds an adapter, not a new format or a fork.
+Agentic Orbit ships a **ready-made adapter** for GitHub Copilot in VS Code. The map is not inside the editor: a small Node host watches one JSONL file and serves a local page. That split is the extension point. Another IDE or agent harness — a different editor's agent, a terminal agent or a custom harness — feeds the same map through its own adapter, while the app's host, board, page and optional proxy stay as they are. The wire format is frozen at `v: 1`: a port adds a folder, not a new format or a fork.
 
-## What is Copilot-specific
+## One folder per host
 
-| Part | Today | A port |
+Everything host-specific lives under [`app/adapters/`](../app/adapters/), one folder per host:
+
+```
+app/adapters/
+  contract.ts            the seam: Adapter, InstalledFile, Reduce, LINE_KEYS, WIRE_EVENTS
+  index.ts               the registry: one line per shipped host
+  conformance.ts         the checks every adapter passes
+  shared/                the one reduction, the one hook runtime
+  copilot-vscode/        label, markers, lifecycle, read, install, setupDefaults, fixtures
+```
+
+The app core never imports that folder — only `app/cli.ts` and `app/test-entry.ts` do. A host is a folder, not a package: no `package.json`, no build of its own, no dependency of its own. [`app/adapters/README.md`](../app/adapters/README.md) is the port guide: what the host must tell you, the five places to change, the rules and the definition of done.
+
+## Where host knowledge lives
+
+The Copilot folder is the only place a host's mechanics live: payload, lifecycle, install path, bundle and defaults. Outside it, two composition lines name a host, and one shared module knows tool names:
+
+| Piece | Where it lives | Why |
 | --- | --- | --- |
-| Installer | `--install-hooks` writes `.github/hooks/hooks.json` and the observer | Use the agent host's own hook installation; the app's installer stays Copilot's |
-| Payload | `app/res/agentic-orbit-hook.js` reads the hook payload | A new adapter reads the agent host's payload and lifecycle |
-| Tool names | `app/classifyCopilot.ts` sorts Copilot's names into stations | Map the agent host's names in the adapter, or add cases to the classifier |
-| App host, board, page, proxy | Editor-independent | Unchanged |
+| Lifecycle, payload, installer, bundle, defaults | `app/adapters/copilot-vscode/` | One folder per host; nothing outside it reads a host's payload |
+| Registry and build | one import and one registry entry in `app/adapters/index.ts`, one esbuild line in `app/package.json` | Composition, not host knowledge |
+| Tool names | `app/classifyTool.ts` | Station logic is shared: the classifier knows Copilot's names, and a few other hosts' spellings; the Copilot names are pinned by a table test. A new host adds its names there and pins them in that table — the one deliberate vocabulary outside the folder |
+| Wire format, host, board, page, proxy | app core | Host-neutral, unchanged |
+
+The classifier's purpose is host-neutral even though its vocabulary is not: deciding where a call happened is app logic. It remains the one station authority, and a port adds names and a table row, not a branch.
 
 `--events-file` points the app at any events file, so a port does not need to copy Copilot's temp-file naming or its workspace hash.
 
@@ -17,12 +36,14 @@ Agentic Orbit ships a **ready-made adapter** for GitHub Copilot in VS Code today
 
 The app watches one file. A producer only has to append one JSON object per line; unknown events and malformed lines are dropped, never an error. [Hooks for your project](./hooks.md) has the field table, the event table and a minimal adapter to start from.
 
-A producer adapter usually does four things:
+An adapter usually answers four things:
 
-1. registers itself where the agent host loads hooks — or, if it has none, runs as a small sidecar that watches the host's own log or API;
-2. maps the host's lifecycle to the wire events below;
-3. keeps `callId` stable across a call's start and end, and uses `agentId` for subagent loops;
-4. reduces every label to a name before writing: `fileTail`, `urlHost`, `commandName`, `description`, `skill`.
+1. **Where it installs** — the host's own hook files, returned as data from `install`; or, if the host has none, a small sidecar that watches the host's own log or API;
+2. **How the host's lifecycle maps** to the wire events below;
+3. **Which ids pair a call** — `callId` stable across a call's start and end, `agentId` for subagent loops;
+4. **Which fields to reduce** — `fileTail`, `urlHost`, `commandName`, `description`, `skill`, always through the shared `reduce`.
+
+The shared runtime does the rest: it reads stdin, writes the adapter's `response` before it writes the line, always exits `0`, and appends one line with mode `0600`.
 
 ### What maps to what
 
@@ -52,11 +73,11 @@ The fields are the contract. [Privacy](../PRIVACY.md) lists every key a line may
 - a search, a memory call, a skill, a subagent: a name, never its text;
 - a refusal: the tool's name, never the input that was refused.
 
-No prompt text, no code, no command line, no query string, no credentials. Control characters are stripped before a label is drawn; do the same before writing, as the observer does.
+No prompt text, no code, no command line, no query string, no credentials. Control characters are stripped before a label is drawn; the shared `reduce` does the same before anything is written.
 
 ## Tool classification
 
-The app sorts a call into a station in `app/classifyCopilot.ts`, using `tool` and the reduced inputs. A port has three ways to fit a host:
+The app sorts a call into a station in `app/classifyTool.ts`, using `tool` and the reduced inputs. A port has three ways to fit a host:
 
 1. **Use names the classifier already knows.** It already answers a few other hosts' spellings — `webfetch`, `search_files`, `run_agent` and others — and MCP tools work in both `mcp__server__tool` and `mcp_server_tool` forms. Naming a memory server in the setup keeps those calls on the Memory station.
 2. **Add the host's names.** Put them in the switch with a test; keep the module pure — names and reduced inputs in, a station and a label out. It must not read the host's payload or touch the network.
@@ -71,14 +92,15 @@ Station logic belongs in the classifier, not in the adapter: the adapter transla
 ## Rules a port must keep
 
 - **Names, never content.** The privacy page is the contract. A port that cannot reduce a field leaves it out.
-- **Fail-safe.** A producer fault degrades to a still map, never a blocked call. Copilot's `preToolUse` hooks are fail-closed on a crash, so the observer prints allow and exits `0` before it does anything else; another host's contract may differ, but the principle does not.
+- **Fail-safe.** A producer fault degrades to a still map, never a blocked call. Copilot's `preToolUse` hooks are fail-closed on a crash, so its adapter returns allow and the shared runtime writes it before it does anything else; another host's contract may differ, but the principle does not.
 - **Loopback only.** The app host and the proxy bind `127.0.0.1` and make no outbound requests except the proxy's forward to the base URL you set. A port must not add a network path.
-- **The app writes nothing into the project.** Installation is a separate command; an adapter's installer should write only its own files and say which host file it changes. The Copilot installer overwrites `.github/hooks/hooks.json`, so the [installation and operation guide](./app.md) tells people to back it up first.
+- **The app writes nothing into the project.** Installation is a separate command; an adapter's `install` returns only its own files, and the CLI says which ones it wrote. The Copilot installer overwrites `.github/hooks/hooks.json`, so the [installation and operation guide](./app.md) tells people to back it up first.
 - **The wire format is frozen.** A new field or event is a contract change, not an adapter detail. Raise it as a contract change before a producer depends on it.
 
 ## Limits today
 
-- No adapter for another agent host ships. `--install-hooks` is Copilot's, and the classifier is the only place host tool names are mapped.
+- No adapter for another agent host ships. `init` / `--install-hooks` resolve the one host whose markers exist, fall back to Copilot and say so, or take `--agent <id>`.
+- The classifier is the only place host tool names are mapped; a new host may need cases there even when its adapter is complete.
 - A session start resets the board, calls pair by `callId`, and a subagent is known by `agentId`. An agent host that cannot supply those ids still draws calls as they start, but cannot pair their ends or show a crew.
 - The Browser station waits for a producer; a port that knows a browser tool can be the first to light it.
 - The Skills station needs the `skill` name; a host that reports a skill differently can send it in `skill`.
@@ -101,11 +123,14 @@ The app starts at the end of an existing file, so use a fresh file or append aft
 Before sending a port:
 
 - feed the adapter fixtures from the host, never a live session with real content;
+- run `npm test` — the conformance check asserts unique ids, a label, markers, wire events, one line per fixture, keys from the whitelist and no control characters;
 - assert the line holds only the keys in [Privacy](../PRIVACY.md);
 - break the payload and stop the app: the agent must still run;
 - add classifier cases to `app/test/paths.test.cjs` (or a focused test beside it) when the host's names need them;
-- update the README, this guide and the changelog with the new host.
+- update the README, this guide, the adapter's own README and the changelog with the new host.
 
 ## Where a port lives
 
-The repository has no adapters directory today. A port can live in its own package or directory, with its own installer, fixtures and tests; it depends on the documented line format, not on the app's modules. If it needs classifier cases, those go in `app/classifyCopilot.ts` with a test. If it needs a new event or field, the contract changes first — the wire format is frozen at `v: 1` for exactly this reason.
+One folder: `app/adapters/<host-id>/`, with its `adapter.ts`, its `hook.ts` and its fixtures; one import and one registry entry in `app/adapters/index.ts`; one esbuild line in `app/package.json`. It depends on the documented line format and the shared runtime, not on the app's modules. If it needs classifier cases, those go in `app/classifyTool.ts` with a test. If it needs a new event or field, the contract changes first — the wire format is frozen at `v: 1` for exactly this reason.
+
+Start with [`app/adapters/README.md`](../app/adapters/README.md).

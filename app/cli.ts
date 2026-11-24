@@ -5,13 +5,15 @@
 import * as fs from 'fs'
 import * as path from 'path'
 import { eventsFileFor } from './hookWatcher'
-import { hookJson } from './hookManifest'
+import { ADAPTERS, refusalFor, resolveAdapter } from './adapters'
+import type { Adapter } from './adapters/contract'
 import { startProxy } from './proxy'
 import type { ProxyServer } from './proxy'
 import { serveCore } from './server'
 import type { HostSetup } from './server'
 import { serveHttp } from './http'
 import { listenHttp } from './http'
+import { mergeSetup } from '../hooks/setup'
 
 /** Every key the config file may carry: the same raw shape `setupFrom` reads. */
 const CONFIG_KEYS = new Set([
@@ -40,8 +42,11 @@ const HELP = `Agentic Orbit — the live map in a plain browser window.
                                            motion, pace, theme, background, colors, memoryServers,
                                            memoryCommands, memorySubcommands, memoryPaths,
                                            memoryLabels, contextWindowLimit) — the palette defaults
-                                           to dark, the memory servers to ["memory"]
-  --install-hooks <dir>                    write .github/hooks/ into the workspace and exit
+                                           to dark, the memory servers to what the agent brings
+  init <dir>                               write the agent's hooks into the project and exit
+  --install-hooks <dir>                    the same, under its flag name
+  --agent <id>                             which agent: ${ADAPTERS.map(a => a.id).join(', ')}
+                                           (default: the one found in the project)
   --proxy <targetBaseUrl>                  also start the loopback proxy for the context window
   --proxy-port <n>                         where the proxy listens (default 8317)
 `
@@ -52,6 +57,7 @@ type Args = {
   port: number
   config?: string
   installHooks?: string
+  agent?: string
   proxy?: string
   proxyPort: number
   help: boolean
@@ -75,7 +81,8 @@ function parseArgs(argv: string[]): Args {
     else if (flag === '--events-file') args.eventsFile = value(argv, flag, ++i)
     else if (flag === '--port') args.port = Number(value(argv, flag, ++i))
     else if (flag === '--config') args.config = value(argv, flag, ++i)
-    else if (flag === '--install-hooks') args.installHooks = value(argv, flag, ++i)
+    else if (flag === 'init' || flag === '--install-hooks') args.installHooks = value(argv, flag, ++i)
+    else if (flag === '--agent') args.agent = value(argv, flag, ++i)
     else if (flag === '--proxy') args.proxy = value(argv, flag, ++i)
     else if (flag === '--proxy-port') args.proxyPort = Number(value(argv, flag, ++i))
     else {
@@ -101,12 +108,36 @@ function setupFromConfig(file: string): HostSetup {
   return setup
 }
 
-/** The observer's two files: script and manifest. */
-function installHooksInto(dir: string): void {
-  const hooks = path.join(dir, '.github', 'hooks')
-  fs.mkdirSync(hooks, { recursive: true })
-  fs.copyFileSync(path.join(__dirname, 'res', 'agentic-orbit-hook.js'), path.join(hooks, 'agentic-orbit-hook.js'))
-  fs.writeFileSync(path.join(hooks, 'hooks.json'), hookJson('.github/hooks/agentic-orbit-hook.js'))
+/** The observer's files, as the agent's installer lists them; the hook bundle is built as `<id>-hook.js`. */
+function installHooksInto(dir: string, adapter: Adapter): string[] {
+  if (adapter.hookPath === undefined || adapter.install === undefined) {
+    process.stderr.write(`${adapter.label} has no installer yet\n`)
+    process.exit(2)
+  }
+  const bundle = path.join(__dirname, 'res', `${adapter.id}-hook.js`)
+  if (!fs.existsSync(bundle)) {
+    process.stderr.write(`the ${adapter.label} hook is not built: ${bundle}\n`)
+    process.exit(2)
+  }
+  const written: string[] = []
+  for (const file of adapter.install(adapter.hookPath)) {
+    const target = path.join(dir, file.path)
+    fs.mkdirSync(path.dirname(target), { recursive: true })
+    if ('hook' in file) fs.copyFileSync(bundle, target)
+    else fs.writeFileSync(target, file.text)
+    written.push(file.path)
+  }
+  return written
+}
+
+/** The one agent to use, or a refusal that names what is known or what was found. */
+function chooseAdapter(dir: string | undefined, id: string | undefined): { adapter: Adapter; detected: boolean } {
+  const choice = resolveAdapter(dir, id)
+  if ('problem' in choice) {
+    process.stderr.write(`${refusalFor(choice, dir)}\n`)
+    process.exit(2)
+  }
+  return choice
 }
 
 async function main(): Promise<void> {
@@ -116,8 +147,12 @@ async function main(): Promise<void> {
     return
   }
   if (args.installHooks !== undefined) {
-    installHooksInto(args.installHooks)
-    process.stdout.write(`hooks written to ${path.join(args.installHooks, '.github', 'hooks')} — the event file is watched; nothing leaves this machine.\n`)
+    const { adapter, detected } = chooseAdapter(args.installHooks, args.agent)
+    const written = installHooksInto(args.installHooks, adapter)
+    if (!detected) {
+      process.stderr.write(`no known agent found in ${args.installHooks} — wrote ${adapter.label}'s hooks; --agent picks another\n`)
+    }
+    process.stdout.write(`hooks written for ${adapter.label}: ${written.join(', ')} — the event file is watched; nothing leaves this machine.\n`)
     return
   }
 
@@ -129,12 +164,13 @@ async function main(): Promise<void> {
     process.stderr.write('--port: not a port number\n')
     process.exit(2)
   }
-  const setup = args.config !== undefined ? setupFromConfig(args.config) : {}
+  const { adapter } = chooseAdapter(args.workspace, args.agent)
+  const setup: HostSetup = mergeSetup(
+    adapter.setupDefaults ?? {},
+    args.config !== undefined ? setupFromConfig(args.config) : {},
+  )
   // The palette defaults to dark: a map of the night's work. A config file or the page's menu says otherwise.
   if (setup.theme === undefined) setup.theme = 'dark'
-  // The memory servers default to the same list the shared setup hands out, so an mcp__memory__
-  // call lands on the Memory station by default. A config file may empty the list.
-  if (setup.memoryServers === undefined) setup.memoryServers = ['memory']
 
   const eventsFile = args.eventsFile !== undefined ? args.eventsFile : eventsFileFor(args.workspace ?? '')
   const host = serveCore({ eventsFile, setup })
@@ -144,7 +180,7 @@ async function main(): Promise<void> {
   }
   // The port only answers once it is bound: the startup line tells the truth, or it waits.
   const face = await listenHttp(host, args.port)
-  process.stdout.write(`http://127.0.0.1:${args.port}/ — watching ${eventsFile}\n`)
+  process.stdout.write(`http://127.0.0.1:${args.port}/ — watching ${eventsFile} — ${adapter.label}\n`)
 
   process.on('SIGINT', () => {
     face.close()

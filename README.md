@@ -17,7 +17,7 @@ Inspired from [lot-map](https://github.com/alexeyw/lot-map) by Aleksei Volodin.
 - **Follow the work.** Subagents orbit the Agents station, memory calls get their own colour, and the context ring fills as the model works.
 - **Make it yours.** Change colours, layout, speed, language, log size and theme while it runs. No restart.
 - **Stay private.** The map runs locally and sends nothing anywhere. Labels are names only — a file, a host, a command. No prompts, code or command lines.
-- **Use your setup.** A ready-made adapter is included for GitHub Copilot in VS Code. Other IDEs and agent hosts can feed the same map with their own small adapter.
+- **Use your setup.** A ready-made setup is included for GitHub Copilot in VS Code. Another IDE or agent host can feed the same map without changing the app — [what a host needs](app/adapters/README.md).
 
 ## Get started
 
@@ -25,7 +25,7 @@ Currently, this app is ready for VS Code + GitHub Copilot:
 - **[Setup: VS Code + GitHub Copilot](docs/app.md)** — install the workspace hooks, start the host, open the map.
 - **[User guide](docs/usage.md)** — the features: stations, map, hooks and settings.
 
-In case you use a different IDE: **[Setup: Other IDE or agent host](docs/other-hosts.md)**
+In case you use a different IDE: **[Setup: Other IDE or agent host](docs/other-hosts.md)**. Another host feeds the same map; what it takes is one small piece of glue, not a rewrite: **[What a host needs](app/adapters/README.md)**.
 
 
 ## How it works
@@ -37,7 +37,7 @@ Agentic Orbit works in four steps:
 3. **Read:** a small local process watches that file, keeps the current state of the session and serves the page on `127.0.0.1`.
 4. **Visualize:** the browser page connects to that process and draws every update as the map, the call log and the context ring.
 
-The observer is the host-specific part. The event format is stable, so another IDE or agent harness can write the same lines with its own observer and keep the same visualizer. The app adds no dependency to the watched project and never writes into it.
+The adapter is the host-specific part. The event format is stable, so another IDE or agent harness can write the same lines with its own observer and keep the same visualizer. The app adds no dependency to the watched project and never writes into it.
 
 ## More documentation
 

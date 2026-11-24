@@ -8,16 +8,19 @@
 # about 75 seconds, with a beat between the steps.
 #
 #   - Nothing is read, written or sent: the events carry names and figures only.
-#   - Open the map first (Agentic Orbit: Open); each pulse appears as it fires.
+#   - Open the map first in a second terminal:
+#       cd app && npm start -- --workspace <absolute path to this repository>
+#     Each pulse appears as it fires. To remove the path ambiguity, set
+#     AGENTIC_ORBIT_EVENTS_FILE and start the app with --events-file pointing at the same file.
 #
 # Usage:  scripts/smoke-test.sh          (from anywhere; the script finds the repo itself)
 
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-HOOK=.github/hooks/agentic-orbit-hook.js
+HOOK=app/out/res/copilot-vscode-hook.js
 if [ ! -f "$HOOK" ]; then
-  echo "✕ $HOOK is missing — run 'Agentic Orbit: Install Workspace Hooks' first."
+  echo "✕ $HOOK is missing — run 'cd app && npm run build' first."
   exit 1
 fi
 
@@ -39,7 +42,7 @@ BEFORE=0
 if [ -f "$FILE" ]; then BEFORE=$(wc -l < "$FILE"); fi
 
 # fire <event> <json> — one line into the event file, then a beat to watch the pulse.
-# stdout is dropped: the allow JSON answers Copilot, not the terminal.
+# stdout is dropped: the hook's answer goes to the host, not the terminal.
 fire() {
   printf '%s' "$2" | node "$HOOK" "event=$1" > /dev/null
   sleep 1.5

@@ -1,4 +1,4 @@
-// The paths the cleanup moved or fixed: Copilot's tool mapping, the hook file's event parsing,
+// The paths the classifier and the hook resolve: Copilot's tool mapping, the hook file's event parsing,
 // the parked-name lifecycle, feed row folding, the now-line's thinking words, and the trail's
 // route. Behavior assertions, each one failing if the mapped behavior were reverted.
 const assert = require('node:assert/strict')
@@ -8,7 +8,7 @@ const path = require('node:path')
 const { spawnSync } = require('node:child_process')
 const { test } = require('node:test')
 
-const { classifyCopilot } = require('../out/test-entry.js')
+const { classifyTool } = require('../out/test-entry.js')
 const { eventsFileFor, parseEvents } = require('../out/test-entry.js')
 const { applyHookEvent, emptyState } = require('../out/test-entry.js')
 const { modelStepEvent, appendEvent } = require('../out/test-entry.js')
@@ -20,57 +20,85 @@ const setup = setupFrom({ language: 'en', memoryServers: ['memory'], memoryPaths
 
 test('Copilot tool mapping sends each tool to its station', () => {
   // File tools read as Files, a memory path the person named reads as Memory.
-  assert.equal(classifyCopilot('read_file', { file_path: '/w/src/main.ts' }, setup).station, 'files')
-  assert.equal(classifyCopilot('read_file', { file_path: '/w/.memory/plan.md' }, setup).station, 'memory')
-  assert.equal(classifyCopilot('grep_search', {}, setup).station, 'files')
+  assert.equal(classifyTool('read_file', { file_path: '/w/src/main.ts' }, setup).station, 'files')
+  assert.equal(classifyTool('read_file', { file_path: '/w/.memory/plan.md' }, setup).station, 'memory')
+  assert.equal(classifyTool('grep_search', {}, setup).station, 'files')
   // The shell goes through the app's own classifier: a network command reads as Network.
-  assert.equal(classifyCopilot('run_in_terminal', { command: 'curl -I https://example.com' }, setup).station, 'web')
+  assert.equal(classifyTool('run_in_terminal', { command: 'curl -I https://example.com' }, setup).station, 'web')
   // Agents, skills, the browser's fetches, and the person's questions.
-  assert.equal(classifyCopilot('task', { description: 'plan the work' }, setup).station, 'agents')
-  assert.equal(classifyCopilot('skill', { skill: 'commit' }, setup).station, 'skills')
-  assert.equal(classifyCopilot('fetch_webpage', { url: 'https://example.com/x' }, setup).station, 'web')
-  assert.equal(classifyCopilot('web_search', {}, setup).station, 'web')
-  assert.equal(classifyCopilot('ask_followup_question', {}, setup).station, 'you')
+  assert.equal(classifyTool('task', { description: 'plan the work' }, setup).station, 'agents')
+  assert.equal(classifyTool('skill', { skill: 'commit' }, setup).station, 'skills')
+  assert.equal(classifyTool('fetch_webpage', { url: 'https://example.com/x' }, setup).station, 'web')
+  assert.equal(classifyTool('web_search', {}, setup).station, 'web')
+  assert.equal(classifyTool('ask_followup_question', {}, setup).station, 'you')
   // MCP: a server the person named as memory reads as Memory, any other as the network's periphery.
-  assert.equal(classifyCopilot('mcp__memory__get', { id: 'abc' }, setup).station, 'memory')
-  assert.equal(classifyCopilot('mcp__other__x', {}, setup).station, 'web')
+  assert.equal(classifyTool('mcp__memory__get', { id: 'abc' }, setup).station, 'memory')
+  assert.equal(classifyTool('mcp__other__x', {}, setup).station, 'web')
   // An unknown tool with nothing to tell is the model working on its own.
-  assert.equal(classifyCopilot('tool_nobody_maps', {}, setup).station, 'model')
+  assert.equal(classifyTool('tool_nobody_maps', {}, setup).station, 'model')
+})
+
+test('the Copilot names the adapter and the smoke script feed stay pinned', () => {
+  // The vocabulary a port inherits, one row per name: a renamed or removed case fails here.
+  const cases = [
+    ['view', { fileTail: 'src/main.ts' }, 'files'],
+    ['read_file', { file_path: '/w/src/main.ts' }, 'files'],
+    ['edit_file', { file_path: '/w/src/main.ts' }, 'files'],
+    ['bash', { command: 'cat src/main.ts' }, 'files'],
+    ['run_in_terminal', { command: 'cat src/main.ts' }, 'files'],
+    ['bash', { command: 'date' }, 'shell'],
+    ['run_in_terminal', { command: 'date' }, 'shell'],
+    ['bash', { command: 'curl -I https://example.com' }, 'web'],
+    ['run_in_terminal', { command: 'curl -I https://example.com' }, 'web'],
+    ['webfetch', { urlHost: 'example.com' }, 'web'],
+    ['fetch_webpage', { urlHost: 'example.com' }, 'web'],
+    ['web_search', {}, 'web'],
+    ['skill', { skill: 'commit' }, 'skills'],
+    ['task', { description: 'look it up' }, 'agents'],
+    ['runSubagent', { description: 'look it up' }, 'agents'],
+    ['ask_followup_question', {}, 'you'],
+    ['mcp__memory__search_notes', {}, 'memory'],
+    ['chat_completions', {}, 'model'],
+    ['glorp', {}, 'model'],
+  ]
+  for (const [tool, input, station] of cases) {
+    assert.equal(classifyTool(tool, input, setup).station, station, `${tool} should read as ${station}`)
+  }
 })
 
 test('every station answers to the name its host really sends', () => {
   // One representative name per station, so a station cannot lose its whole vocabulary unnoticed.
-  assert.equal(classifyCopilot('run_in_terminal', { command: 'ls -la' }, setup).station, 'files')
-  assert.equal(classifyCopilot('create_file', { file_path: '/w/src/new.ts' }, setup).station, 'files')
-  assert.equal(classifyCopilot('read_file', { file_path: '/w/src/main.ts' }, setup).station, 'files')
-  assert.equal(classifyCopilot('grep_search', { query: 'x' }, setup).station, 'files')
-  assert.equal(classifyCopilot('fetch_webpage', { url: 'https://example.com/a' }, setup).station, 'web')
-  assert.equal(classifyCopilot('runSubagent', { description: 'look it up' }, setup).station, 'agents')
-  assert.equal(classifyCopilot('mcp__memory__search', { query: 'x' }, setup).station, 'memory')
+  assert.equal(classifyTool('run_in_terminal', { command: 'ls -la' }, setup).station, 'files')
+  assert.equal(classifyTool('create_file', { file_path: '/w/src/new.ts' }, setup).station, 'files')
+  assert.equal(classifyTool('read_file', { file_path: '/w/src/main.ts' }, setup).station, 'files')
+  assert.equal(classifyTool('grep_search', { query: 'x' }, setup).station, 'files')
+  assert.equal(classifyTool('fetch_webpage', { url: 'https://example.com/a' }, setup).station, 'web')
+  assert.equal(classifyTool('runSubagent', { description: 'look it up' }, setup).station, 'agents')
+  assert.equal(classifyTool('mcp__memory__search', { query: 'x' }, setup).station, 'memory')
   // A name the table has never heard of still lands on a row, never on an exception.
-  const unknown = classifyCopilot('some_unknown_tool', {}, setup)
+  const unknown = classifyTool('some_unknown_tool', {}, setup)
   assert.equal(unknown.station, 'model')
   assert.equal(unknown.label, 'some_unknown_tool')
 })
 
 test('an MCP tool reads as memory in both spellings, and as the periphery otherwise', () => {
   // Nested and flat are the two shapes an MCP tool name arrives in; the person's memory server wins in both.
-  assert.equal(classifyCopilot('mcp__memory__search', { query: 'x' }, setup).station, 'memory')
-  assert.equal(classifyCopilot('mcp_memory_search', { query: 'x' }, setup).station, 'memory')
+  assert.equal(classifyTool('mcp__memory__search', { query: 'x' }, setup).station, 'memory')
+  assert.equal(classifyTool('mcp_memory_search', { query: 'x' }, setup).station, 'memory')
   // A server the person never named as memory keeps its own station and shows its own name.
-  assert.equal(classifyCopilot('mcp__other__x', {}, setup).station, 'web')
-  assert.equal(classifyCopilot('mcp_other_x', {}, setup).station, 'web')
+  assert.equal(classifyTool('mcp__other__x', {}, setup).station, 'web')
+  assert.equal(classifyTool('mcp_other_x', {}, setup).station, 'web')
 })
 
 test('Copilot labels take the description over the tool name', () => {
-  const labeled = classifyCopilot('task', { description: 'triage the issues' }, setup)
+  const labeled = classifyTool('task', { description: 'triage the issues' }, setup)
   assert.equal(labeled.label, 'triage the issues')
-  const named = classifyCopilot('task', { name: 'researcher' }, setup)
+  const named = classifyTool('task', { name: 'researcher' }, setup)
   assert.equal(named.label, 'researcher')
-  const bare = classifyCopilot('task', {}, setup)
+  const bare = classifyTool('task', {}, setup)
   assert.equal(bare.label, setup.t.subagent)
   // A file row shows the last two path parts, never the whole path.
-  assert.equal(classifyCopilot('read_file', { file_path: '/w/pkg/src/file.ts' }, setup).label, 'src/file.ts')
+  assert.equal(classifyTool('read_file', { file_path: '/w/pkg/src/file.ts' }, setup).label, 'src/file.ts')
 })
 
 test('a skill call shows its name; without one the row stays generic', () => {
@@ -87,7 +115,7 @@ test('a skill call shows its name; without one the row stays generic', () => {
 test('the hook takes the name of a skill call, and only that, into its line', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ao-skill-'))
   const file = path.join(dir, 'events.jsonl')
-  const hook = path.join(__dirname, '..', 'res', 'agentic-orbit-hook.js')
+  const hook = path.join(__dirname, '..', 'out', 'res', 'copilot-vscode-hook.js')
   const run = spawnSync(process.execPath, [hook, 'event=preToolUse'], {
     input: JSON.stringify({ tool_name: 'skill', tool_use_id: 't1', tool_input: { skill: 'commit' } }),
     env: { ...process.env, AGENTIC_ORBIT_EVENTS_FILE: file },
@@ -107,7 +135,7 @@ test('the hook takes the name of a skill call, and only that, into its line', ()
 test('the hook writes a file\'s last two parts and an address\'s host, and never a path or a query', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ao-tail-'))
   const file = path.join(dir, 'events.jsonl')
-  const hook = path.join(__dirname, '..', 'res', 'agentic-orbit-hook.js')
+  const hook = path.join(__dirname, '..', 'out', 'res', 'copilot-vscode-hook.js')
   const run = spawnSync(process.execPath, [hook, 'event=preToolUse'], {
     input: JSON.stringify({
       tool_name: 'fetch_webpage',
@@ -137,7 +165,7 @@ test('the hook writes a file\'s last two parts and an address\'s host, and never
 test('the hook writes no host for a value that is not one, and does not throw', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ao-nohost-'))
   const file = path.join(dir, 'events.jsonl')
-  const hook = path.join(__dirname, '..', 'res', 'agentic-orbit-hook.js')
+  const hook = path.join(__dirname, '..', 'out', 'res', 'copilot-vscode-hook.js')
   const run = spawnSync(process.execPath, [hook, 'event=preToolUse'], {
     input: JSON.stringify({ tool_name: 'fetch_webpage', tool_use_id: 't1', tool_input: { url: 'not a url at all' } }),
     env: { ...process.env, AGENTIC_ORBIT_EVENTS_FILE: file },

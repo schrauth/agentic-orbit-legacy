@@ -55,6 +55,14 @@ export type Setup = {
 const list = (v: unknown): string[] =>
   (Array.isArray(v) ? v : typeof v === 'string' ? v.split(',') : []).map(x => String(x).trim()).filter(x => x !== '')
 
+/** What the agent brings sits under what the person set: a config key always wins, and nothing else is merged. */
+export function mergeSetup(
+  brought: Readonly<Record<string, unknown>>,
+  config: Readonly<Record<string, unknown>>,
+): Record<string, unknown> {
+  return { ...brought, ...config }
+}
+
 export function setupFrom(options: Readonly<Record<string, unknown>> = {}): Setup {
   const memoryLabels = new Map<string, string>()
   for (const pair of list(options.memoryLabels)) {
@@ -64,7 +72,7 @@ export function setupFrom(options: Readonly<Record<string, unknown>> = {}): Setu
   const core = typeof options.coreName === 'string' ? options.coreName.trim().slice(0, 10) : ''
   return {
     t: stringsFor(options.language),
-    core: core === '' ? 'COPILOT' : core,
+    core: core === '' ? 'CORE' : core,
     memoryServers: new Set(list(options.memoryServers)),
     memoryCommands: list(options.memoryCommands),
     memorySubcommands: new Set(list(options.memorySubcommands)),

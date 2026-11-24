@@ -1,0 +1,10 @@
+{
+  "name": "a shell call ends",
+  "event": "postToolUse",
+  "payload": {
+    "tool_name": "run_in_terminal",
+    "tool_use_id": "t1",
+    "tool_input": { "command": "npm test -- --watch" }
+  },
+  "expect": { "event": "postToolUse", "callId": "t1", "commandName": "npm" }
+}

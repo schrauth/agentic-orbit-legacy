@@ -1,0 +1,6 @@
+{
+  "name": "a call fails",
+  "event": "postToolUse",
+  "payload": { "tool_name": "read_file", "tool_use_id": "t2", "isError": true },
+  "expect": { "event": "postToolUse", "callId": "t2", "error": true }
+}

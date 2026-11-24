@@ -1,0 +1,10 @@
+{
+  "name": "a file read",
+  "event": "preToolUse",
+  "payload": {
+    "tool_name": "read_file",
+    "tool_use_id": "t1",
+    "tool_input": { "file_path": "/Users/someone/private/project/src/main.ts", "content": "SECRET" }
+  },
+  "expect": { "event": "preToolUse", "callId": "t1", "tool": "read_file", "fileTail": "src/main.ts" }
+}

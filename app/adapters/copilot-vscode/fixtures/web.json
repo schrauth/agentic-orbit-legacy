@@ -1,0 +1,10 @@
+{
+  "name": "an address is reduced to its host",
+  "event": "preToolUse",
+  "payload": {
+    "tool_name": "fetch_webpage",
+    "tool_use_id": "t3",
+    "tool_input": { "url": "https://user:pw@example.com:8443/search?q=SECRET#frag" }
+  },
+  "expect": { "event": "preToolUse", "callId": "t3", "urlHost": "example.com" }
+}

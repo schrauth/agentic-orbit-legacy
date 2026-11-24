@@ -8,7 +8,7 @@ To draw the map, the workspace hook receives every tool call's whole input, incl
 
 ## What it takes from that
 
-Names, and nothing else. The code that does so is `clean`, `hostOf` and `classifyShell` in `hooks/classify.ts`, and `classifyCopilot` in `app/classifyCopilot.ts`:
+Names, and nothing else. The code that does so is `reduce` in `app/adapters/shared/reduce.ts`, `clean`, `hostOf` and `classifyShell` in `hooks/classify.ts`, and `classifyTool` in `app/classifyTool.ts`:
 
 - a file: the last two parts of its path;
 - a web address: the host alone, without a login, password, path or query;

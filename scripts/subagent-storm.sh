@@ -6,7 +6,10 @@
 # made-up shared memory, so the Memory station lights up too.
 #
 #   - Nothing is read, written or sent: the events carry names and figures only.
-#   - Open the map first (Agentic Orbit: Open); each pulse appears as it fires.
+#   - Open the map first in a second terminal:
+#       cd app && npm start -- --workspace <absolute path to this repository>
+#     Each pulse appears as it fires. To remove the path ambiguity, set
+#     AGENTIC_ORBIT_EVENTS_FILE and start the app with --events-file pointing at the same file.
 #   - The six orbit rings are the map's limit: the storm never keeps more than
 #     six subagents alive, so every planet stays visible.
 #   - The events carry the shape the host really sends: a launch names the subagent
@@ -19,9 +22,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-HOOK=.github/hooks/agentic-orbit-hook.js
+HOOK=app/out/res/copilot-vscode-hook.js
 if [ ! -f "$HOOK" ]; then
-  echo "✕ $HOOK is missing — run 'Agentic Orbit: Install Workspace Hooks' first."
+  echo "✕ $HOOK is missing — run 'cd app && npm run build' first."
   exit 1
 fi
 
@@ -44,7 +47,7 @@ if [ -f "$FILE" ]; then BEFORE=$(wc -l < "$FILE"); fi
 
 # fire <event> <json> [wait] — append one event, then wait. A preToolUse wait is the
 # simulated tool duration; the default pause leaves a beat to watch the pulse.
-# stdout is dropped: the allow JSON answers Copilot, not the terminal.
+# stdout is dropped: the hook's answer goes to the host, not the terminal.
 fire() {
   printf '%s' "$2" | node "$HOOK" "event=$1" > /dev/null
   sleep "${3:-1.5}"

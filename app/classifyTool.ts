@@ -1,4 +1,4 @@
-// Which station a GitHub Copilot tool call belongs to and what to call it: a name, never content.
+// Which station a tool call belongs to and what to call it: a name, never content.
 // Reuses the app's own shell classifier, so the same command line reads the same way.
 import type { StationId } from '../types'
 import { classifyShell, hostOf, isMemoryPath } from '../hooks/classify'
@@ -17,7 +17,7 @@ const lastTwo = (path: string): string =>
     .join('/')
 
 /**
- * The files Copilot's tools touch, so a memory path the person named reads as Memory here as well.
+ * The files an agent's tools touch, so a memory path the person named reads as Memory here as well.
  * `edit_file` carries them in `edits`; `run_in_terminal` commands are read by the shell classifier.
  * The hook writes `fileTail` alone — an already reduced name, which `lastTwo` leaves as it is.
  */
@@ -44,7 +44,7 @@ function memoryRow(name: string, input: Record<string, unknown>, setup: Setup): 
 }
 
 /**
- * A tool of the GitHub Copilot agent, named as Copilot names it, mapped to a station of the map.
+ * A tool of an agent host, named as the host spells it, mapped to a station of the map.
  *
  * The switch below answers to three kinds of name, and every `case` sits under the comment that says
  * which one it is. **Pinned** names are the ones this repository's tests or docs actually feed
@@ -53,7 +53,7 @@ function memoryRow(name: string, input: Record<string, unknown>, setup: Setup): 
  * promise, and the review's F-61 tracks whether they should stay. **MCP** names are read after the
  * switch, not inside it.
  */
-export function classifyCopilot(tool: string, input: Record<string, unknown>, setup: Setup): Classified {
+export function classifyTool(tool: string, input: Record<string, unknown>, setup: Setup): Classified {
   const { t } = setup
 
   // Everything the shell runs goes through the app's own classifier: it knows the commands
@@ -66,7 +66,7 @@ export function classifyCopilot(tool: string, input: Record<string, unknown>, se
     case 'read_file':
     case 'edit_file':
     case 'create_file':
-    // Unpinned: Copilot-shaped names for the same work, and the file tools of other agent hosts.
+    // Unpinned: names for the same work in other spellings, and the file tools of other agent hosts.
     case 'list_code_usages':
     case 'list_dir':
     case 'file_search':
@@ -101,7 +101,7 @@ export function classifyCopilot(tool: string, input: Record<string, unknown>, se
     // ---- Network and browser --------------------------------------------------------------------------------
     // Pinned: `fetch_webpage`.
     case 'fetch_webpage':
-    // Unpinned: `webfetch`, another host's name for the same call.
+    // Pinned: webfetch, which the smoke script feeds.
     case 'webfetch': {
       // `urlHost` is the hook's reduction; a full `url` from an older events file is reduced here instead.
       const url = str(input.urlHost) || str(input.url)
@@ -134,7 +134,7 @@ export function classifyCopilot(tool: string, input: Record<string, unknown>, se
       return { station: 'agents', label: tool }
 
     // ---- Skills ----------------------------------------------------------------------------------------------
-    // Pinned: `skill` is Copilot's alone, and the only name this station answers to.
+    // Pinned: `skill` is the only name this station answers to.
     case 'skill':
       return { station: 'skills', label: str(input.skill) !== '' ? str(input.skill) : t.skill }
 

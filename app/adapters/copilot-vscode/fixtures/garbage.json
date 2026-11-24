@@ -1,0 +1,6 @@
+{
+  "name": "a payload that is not an object",
+  "event": "",
+  "payload": 42,
+  "expect": null
+}

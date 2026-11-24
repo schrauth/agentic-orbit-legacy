@@ -1,8 +1,8 @@
-# Installation and operation
+# Set up: VS Code + GitHub Copilot
 
-**For the ready-made GitHub Copilot adapter in VS Code.**
+**Installation and operation for the ready-made Copilot setup.**
 
-Agentic Orbit is a browser app: a small Node host watches the workspace hook's events file and serves the live map on a page bound to your machine's loopback only. Nothing it shows is content — names, timings and figures. The observer and classifier are Copilot's; the app itself is editor-independent — another agent host needs its own producer writing the same lines, and classifier cases only where tool names differ. [Other IDEs and agent hosts](./other-hosts.md) describes that port.
+Agentic Orbit is a browser app: a small Node host watches the workspace hook's events file and serves the live map on a page bound to your machine's loopback only. Nothing it shows is content — names, timings and figures. The observer lives in the Copilot adapter; the classifier is shared; the app itself is editor-independent — another agent host is one folder under [`app/adapters/`](../app/adapters/README.md) writing the same lines, with classifier cases only where tool names differ. [Other IDEs and agent hosts](./other-hosts.md) describes that port.
 
 ## 1. Install the workspace hooks (once per project)
 
@@ -12,8 +12,10 @@ Starting the host normally does **not** install hooks. From the repository root,
 cd app
 npm install
 npm run build
-npm start -- --install-hooks /absolute/path/to/the/project
+npm start -- init /absolute/path/to/the/project
 ```
+
+`--install-hooks <dir>` is the same door under its flag name; `--agent <id>` picks the host when more than one is known.
 
 If the project already has `.github/hooks/hooks.json`, back it up first: the installer overwrites that file. Start a new Copilot session afterwards so it loads the hooks. The app ships no guard: policy hooks belong to the project, and a `preToolUse` guard can report a refusal that lights the Hooks station (see [Hooks for your project](./hooks.md#guards)).
 
@@ -41,7 +43,7 @@ Installing the observer feeds the map, but **Memory**, **Skills** and **Hooks** 
 
 ## Another IDE or agent host
 
-The app host and page do not know which editor produced the events. A port supplies a producer — a hook or a sidecar writing the same lines — and, where tool names differ, classifier cases. `--install-hooks` stays Copilot's. See [Other IDEs and agent hosts](./other-hosts.md) and the [wire format](./hooks.md).
+The app host and page do not know which editor produced the events. A port is one folder under [`app/adapters/`](../app/adapters/README.md): the host's lifecycle, its payload reader, its installer and its defaults, plus fixtures. A host without hooks can feed the same lines from a sidecar. `init` resolves the host whose markers exist, falls back to Copilot and says so, or takes `--agent <id>`. See [Other IDEs and agent hosts](./other-hosts.md) and the [wire format](./hooks.md).
 
 ## Options
 
@@ -51,11 +53,13 @@ The app host and page do not know which editor produced the events. A port suppl
 | `--events-file <path>` | Use this events file directly instead of deriving it from a workspace |
 | `--port <n>` | Page port; default `8318`, bound to loopback only |
 | `--config <file>` | Read initial map setup values from a JSON file |
-| `--install-hooks <dir>` | Write `.github/hooks/` into that workspace and exit |
+| `init <dir>` | Write the agent's hook files into that project and exit |
+| `--install-hooks <dir>` | The same as `init`, under its flag name |
+| `--agent <id>` | Which agent to install for or name at startup; default: the one found in the project |
 | `--proxy <baseUrl>` | Also start the loopback proxy for context-window telemetry |
 | `--proxy-port <n>` | Proxy port; default `8317` |
 
-The config file uses the setup keys: `language`, `coreName`, `layout`, `motion`, `pace`, `theme`, `background`, `colors`, `memoryServers`, `memoryCommands`, `memorySubcommands`, `memoryPaths`, `memoryLabels`, and `contextWindowLimit`. Their meaning is in the [user guide's setup table](./usage.md#setup). Without a config file, the palette defaults to dark and the memory servers to `["memory"]`.
+The config file uses the setup keys: `language`, `coreName`, `layout`, `motion`, `pace`, `theme`, `background`, `colors`, `memoryServers`, `memoryCommands`, `memorySubcommands`, `memoryPaths`, `memoryLabels`, and `contextWindowLimit`. Their meaning is in the [user guide's setup table](./usage.md#setup). Without a config file, the palette defaults to dark and the memory servers to what the agent brings (`["memory"]` for GitHub Copilot); a config key always wins.
 
 ## Using the page
 
@@ -63,4 +67,4 @@ The page reconnects if the host restarts and keeps the last board while waiting.
 
 The top bar's side menu changes palette, layout, motion, pace, language and log size; page changes take precedence over the host's setup.
 
-The running host reads the events file and binds `127.0.0.1`; it writes nothing. The `--install-hooks` option is separate and intentionally writes hook files into the selected workspace. See the [privacy policy](../PRIVACY.md) for the details of what those hooks record.
+The running host reads the events file and binds `127.0.0.1`; it writes nothing. The `init` / `--install-hooks` command is separate and intentionally writes hook files into the selected workspace. See the [privacy policy](../PRIVACY.md) for the details of what those hooks record.

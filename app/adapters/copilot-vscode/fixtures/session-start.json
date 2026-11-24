@@ -1,0 +1,6 @@
+{
+  "name": "a session begins",
+  "event": "",
+  "payload": { "tool_name": "session", "session_id": "s1", "model": "gpt-5" },
+  "expect": { "event": "sessionStart", "session": "s1", "model": "gpt-5" }
+}

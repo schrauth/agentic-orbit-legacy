@@ -1,0 +1,6 @@
+{
+  "name": "a call without a lifecycle event",
+  "event": "",
+  "payload": { "tool_name": "read_file", "tool_use_id": "t1" },
+  "expect": null
+}

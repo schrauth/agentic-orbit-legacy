@@ -1,0 +1,6 @@
+{
+  "name": "the person writes",
+  "event": "userPromptSubmitted",
+  "payload": { "session_id": "s1", "prompt": "SECRET" },
+  "expect": { "event": "userPromptSubmitted", "session": "s1" }
+}

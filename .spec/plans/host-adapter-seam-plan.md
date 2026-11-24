@@ -1,5 +1,9 @@
 # Host adapter seam
 
+> **Follow-up:** the host's `preToolUse` answer is now `Adapter.response`, written by the
+> shared runtime, not a shared-runtime constant. See
+> [adapter-seam-closeout-plan.md](adapter-seam-closeout-plan.md).
+
 ## Executive summary
 
 The port to another agent host is documented but not shaped. The wire
@@ -77,9 +81,14 @@ word — the agent's name. No user meets "adapter", "producer" or "wire format".
    answers allow before anything else, always exits `0`, resolves the events
    file, reduces and appends one line (`0600`). An adapter supplies `read` and
    its host facts; it never writes the file itself.
-3. **Reduction lives in one place.** `shared/reduce.ts` reuses `hostOf` and
-   `clean` from [hooks/classify.ts](../../hooks/classify.ts) and adds `tail`,
-   `firstWord` and `id`. A port never writes its own `tail`.
+3. **Reduction lives in one place.** `shared/reduce.ts` is the one
+   implementation of `id`, `name`, `firstWord`, `tail` and `hostOf`. It
+   deliberately ports the observer's original semantics — control characters
+   stripped, the last two path parts, a host without login, port, path or query
+   — rather than calling `hostOf`/`clean` from
+   [hooks/classify.ts](../../hooks/classify.ts), whose variants differ on the
+   deprecated full `filePath`/`url` fields and on the ellipsis. A port never
+   writes its own reduction; changing the shared one is a privacy decision.
 4. **The adapter carries the host facts to the surface:** `label` (the visible
    name), `markers` (detection), `events` (host lifecycle → wire event),
    `install` (the host's own files) and `setupDefaults` (core label, memory
@@ -139,7 +148,7 @@ field is omitted, never filled with a guess.
 
 ### Phase 0 — Safety net and contract (no behavior change)
 
-- [ ] **Task 0.1: Pin the observer's current contract**
+- [x] **Task 0.1: Pin the observer's current contract**
 
   **Problem:** The existing spawn tests pin skill, tail and URL reduction, but
   not allow-first on a broken payload, exit `0` on garbage, the line's key set
@@ -158,7 +167,7 @@ field is omitted, never filled with a guess.
   **Verification:** `cd app && npm test` passes on the unmodified script;
   removing `allowJson()` from the script fails the new test.
 
-- [ ] **Task 0.2: Add the adapter contract and the shared runtime**
+- [x] **Task 0.2: Add the adapter contract and the shared runtime**
 
   **Problem:** There is no code-level contract to implement, and the invariants
   live only in one script.
@@ -171,14 +180,15 @@ field is omitted, never filled with a guess.
 
   **Target state:** The types from the contract sketch; `runHook` preserves the
   current ordering and caps (allow first, 250 ms, 1 MB, append `0600`, exit
-  `0`); `reduce` is pure and reuses `hostOf`/`clean`. Unit tests cover `tail`,
+  `0`); `reduce` is pure and ports the observer's reduction (not
+`hooks/classify.ts`, whose edge cases differ). Unit tests cover `tail`,
   `firstWord`, `hostOf`, control characters and empty input.
 
   **Verification:** `cd app && npm run typecheck`; a deliberate type error in an
   adapter file fails the typecheck (proving the include); the new unit tests
   pass; no production consumer imports the modules yet.
 
-- [ ] **Task 0.3: Enforce the import boundary**
+- [x] **Task 0.3: Enforce the import boundary**
 
   **Problem:** Nothing stops the core from importing an adapter, or an adapter
   from reaching into the host.
@@ -195,7 +205,7 @@ field is omitted, never filled with a guess.
 
 ### Phase 1 — Copilot becomes the first folder
 
-- [ ] **Task 1.1: Move the manifest and the wire-event list**
+- [x] **Task 1.1: Move the manifest and the wire-event list**
 
   **Problem:** The wire event list and Copilot's manifest shape sit in one
   module outside any host folder.
@@ -212,7 +222,7 @@ field is omitted, never filled with a guess.
   **Verification:** The existing manifest test passes with the new imports;
   `npm test` green.
 
-- [ ] **Task 1.2: Write the Copilot adapter's `read`**
+- [x] **Task 1.2: Write the Copilot adapter's `read`**
 
   **Problem:** Payload parsing and reduction are one hand-written script; the
   host facts are not reusable or unit-testable.
@@ -235,7 +245,7 @@ field is omitted, never filled with a guess.
   asserts each fixture yields exactly one line with keys from the whitelist;
   the existing classifier tests are unchanged.
 
-- [ ] **Task 1.3: Generate the hook bundle from the adapter**
+- [x] **Task 1.3: Generate the hook bundle from the adapter**
 
   **Problem:** Two sources of reduction would exist once the adapter lands.
 
@@ -253,7 +263,7 @@ field is omitted, never filled with a guess.
   bundle; Task 0.1's tests pass; `scripts/smoke-test.sh` with an isolated
   `AGENTIC_ORBIT_EVENTS_FILE` writes its 47 events.
 
-- [ ] **Task 1.4: Rename the classifier to its host-neutral role**
+- [x] **Task 1.4: Rename the classifier to its host-neutral role**
 
   **Problem:** The shared classifier is named after one host, which suggests a
   porter must edit "Copilot's" file.
@@ -268,7 +278,7 @@ field is omitted, never filled with a guess.
   **Verification:** `npm test` green; no assertion changes except the import
   and call name.
 
-- [ ] **Task 1.5: Register the adapter and add the conformance suite**
+- [x] **Task 1.5: Register the adapter and add the conformance suite**
 
   **Problem:** Without a registry and a shared check, each port invents its own
   tests.
@@ -276,18 +286,20 @@ field is omitted, never filled with a guess.
   **Affected files:** `app/adapters/index.ts`,
   `app/adapters/conformance.ts` (new), `app/test/adapters.test.cjs`.
 
-  **Target state:** `ADAPTERS`, `adapterById(id)`, `detectAdapters(dir)` and
-  `checkAdapter(adapter, fixtures)`; the check asserts unique id, non-empty
-  label, events a subset of `WIRE_EVENTS`, a line per fixture, keys from the
+  **Target state:** `ADAPTERS`, `adapterById(id)`, `detectAdapters(dir)`,
+  `resolveAdapter(dir, id)` and `refusalFor(choice, dir)` in the registry;
+  `checkAdapter(adapter, fixtures)` and `checkRegistry(adapters, fixtures)`
+  in the conformance suite. The checks assert unique id, non-empty label,
+  events a subset of `WIRE_EVENTS`, a line per fixture, keys from the
   whitelist, and no control characters. A test-only second adapter (Task 4.1)
-  is checked by the same function.
+  is checked by the same functions.
 
   **Verification:** `npm test`; a deliberately broken adapter in the test fails
   the check.
 
 ### Phase 2 — Installer, detection and defaults (the user surface)
 
-- [ ] **Task 2.1: Adapter-driven install**
+- [x] **Task 2.1: Adapter-driven install**
 
   **Problem:** `--install-hooks` is hard-wired to `.github/hooks/` and knows
   only Copilot.
@@ -302,10 +314,11 @@ field is omitted, never filled with a guess.
   and their content are unchanged.
 
   **Verification:** The existing installer test passes unchanged; new spawn
-  tests cover `init`, `--agent` with an unknown id (lists the ids, exit `2`)
-  and an ambiguous marker set (exit `2`, labels on stderr).
+  tests cover `init` and `--agent` with an unknown id (lists the ids, exit `2`).
+  The ambiguous and no-match refusals are unit-tested through `refusalFor`,
+  since one shipped adapter cannot make the CLI ambiguous.
 
-- [ ] **Task 2.2: Defaults follow the agent**
+- [x] **Task 2.2: Defaults follow the agent**
 
   **Problem:** `hooks/setup.ts` hard-codes `COPILOT`, `cli.ts` hard-codes the
   memory server; a second host would show the wrong name and classify the wrong
@@ -323,7 +336,7 @@ field is omitted, never filled with a guess.
   fallback); a spawn test asserts the served setup's core is `COPILOT` for the
   Copilot adapter without a config file.
 
-- [ ] **Task 2.3: One honest line at startup and in refusals**
+- [x] **Task 2.3: One honest line at startup and in refusals**
 
   **Problem:** The startup line names the file but not the agent; refusals use
   flag names.
@@ -338,7 +351,7 @@ field is omitted, never filled with a guess.
 
 ### Phase 3 — Documentation and records
 
-- [ ] **Task 3.1: Write the port guide for contributors**
+- [x] **Task 3.1: Write the port guide for contributors**
 
   **Problem:** The port is described as a procedure, not as a folder.
 
@@ -352,7 +365,7 @@ field is omitted, never filled with a guess.
 
   **Verification:** Every command in the guide runs; every path exists.
 
-- [ ] **Task 3.2: Bring `docs/other-hosts.md` in step**
+- [x] **Task 3.2: Bring `docs/other-hosts.md` in step**
 
   **Problem:** "Where a port lives" describes a folder that does not exist; the
   classifier path changes.
@@ -366,7 +379,7 @@ field is omitted, never filled with a guess.
 
   **Verification:** Links resolve; the described commands match the CLI.
 
-- [ ] **Task 3.3: Bring the user-facing docs in step**
+- [x] **Task 3.3: Bring the user-facing docs in step**
 
   **Problem:** The README leads with "adapter"; `docs/app.md` is titled for the
   implementation, not the user.
@@ -384,13 +397,14 @@ field is omitted, never filled with a guess.
 
 ### Phase 4 — Proof of a second host (gated, test-only)
 
-- [ ] **Task 4.1: Prove the suite accepts a different host**
+- [x] **Task 4.1: Prove the suite accepts a different host**
 
   **Problem:** The claim "a port is one folder" is untested while only one
   adapter exists.
 
-  **Affected files:** `app/test/fixtures/xide-adapter.ts` (new, test-only, not
-  registered and not shipped), `app/test/adapters.test.cjs`.
+  **Affected files:** `app/test/adapters.test.cjs` (the adapter lives inline
+  in the test: test-only, not registered, not shipped, and not typechecked as
+  product code).
 
   **Target state:** A minimal adapter with a different payload shape, different
   lifecycle names and one new tool name passes `checkAdapter` and produces

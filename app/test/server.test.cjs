@@ -33,8 +33,8 @@ function startCli(args) {
     let text = ''
     child.stdout.on('data', chunk => {
       text += chunk
-      const url = /^http:\/\/127\.0\.0\.1:(\d+)\/\s—\swatching\s(\S+)/m.exec(text)
-      if (url !== null) resolve({ child, url })
+      const url = /^http:\/\/127\.0\.0\.1:(\d+)\/\s—\swatching\s(\S+)(?:\s—\s(.+))?$/m.exec(text)
+      if (url !== null) resolve({ child, url, line: url[0] })
     })
   })
   return withTimeout(started, 5000, `the CLI to start: ${args.join(' ')}`)
@@ -279,10 +279,25 @@ test('the installer writes the observer and its manifest, and no guard', () => {
   assert.equal(observer.status, 0)
   assert.ok(fs.existsSync(path.join(hooks, 'agentic-orbit-hook.js')))
   assert.ok(fs.existsSync(path.join(hooks, 'hooks.json')))
+  assert.equal(
+    fs.readFileSync(path.join(hooks, 'agentic-orbit-hook.js'), 'utf8'),
+    fs.readFileSync(path.join(__dirname, '..', 'out', 'res', 'copilot-vscode-hook.js'), 'utf8'),
+    'the written hook is the adapter\'s built bundle',
+  )
+  assert.ok(observer.stdout.includes('GitHub Copilot'), `the output names the agent: ${observer.stdout.trim()}`)
+  assert.ok(observer.stderr.includes('no known agent found'), 'a fresh project falls back and says so')
   // The app ships no guard: policy hooks belong to the project.
   assert.ok(!fs.existsSync(path.join(hooks, 'agentic-orbit-guard.js')))
   assert.ok(!fs.existsSync(path.join(hooks, 'guard.json')))
   fs.rmSync(dir, { recursive: true, force: true })
+
+  // `init` is the same door under its plain name, and `--agent` silences the fallback.
+  const alias = fs.mkdtempSync(path.join(os.tmpdir(), 'ao-init-'))
+  const init = spawnSync(process.execPath, [server, 'init', alias, '--agent', 'copilot-vscode'], { encoding: 'utf8', timeout: 5000 })
+  assert.equal(init.status, 0)
+  assert.ok(fs.existsSync(path.join(alias, '.github', 'hooks', 'hooks.json')))
+  assert.ok(!init.stderr.includes('no known agent found'), 'an explicit agent is not a fallback')
+  fs.rmSync(alias, { recursive: true, force: true })
 })
 
 test('the CLI door: wrong feet are refused with a message, a config typo is not one', async () => {
@@ -291,6 +306,7 @@ test('the CLI door: wrong feet are refused with a message, a config typo is not 
     [['--workspace', '/a', '--events-file', '/b'], 'exactly one of --workspace and --events-file'],
     [['--nope'], 'unknown flag: --nope'],
     [['--workspace'], '--workspace needs a value'],
+    [['--workspace', '/a', '--agent', 'xide'], 'unknown agent: xide — known: copilot-vscode'],
   ]) {
     // The timeout guards the refusal itself: a host that started instead of refusing would hang.
     const run = spawnSync(process.execPath, [server, ...args], { encoding: 'utf8', timeout: 5000 })
@@ -303,7 +319,8 @@ test('the CLI door: wrong feet are refused with a message, a config typo is not 
   const config = path.join(os.tmpdir(), 'ao-cli-test-config.json')
   fs.writeFileSync(config, JSON.stringify({ language: 'en', theme: 'fraunhofer', speeed: 'turbo' }))
   const port = await freePort()
-  const { child } = await startCli(['--workspace', ws, '--config', config, '--port', String(port)])
+  const { child, line } = await startCli(['--workspace', ws, '--config', config, '--port', String(port)])
+  assert.ok(line.endsWith('— GitHub Copilot'), `the startup line names the agent: ${line}`)
   try {
     const warned = await new Promise(resolve => {
       let text = ''
@@ -330,7 +347,9 @@ test('the CLI door: wrong feet are refused with a message, a config typo is not 
       req.on('error', reject)
     }), 5000, 'the configured setup frame')
     assert.match(setupFrame, /^event: setup\n/)
-    assert.equal(JSON.parse(/^data: (.+)$/m.exec(setupFrame)[1]).theme, 'fraunhofer')
+    const setup = JSON.parse(/^data: (.+)$/m.exec(setupFrame)[1])
+    assert.equal(setup.theme, 'fraunhofer')
+    assert.equal(setup.coreName, 'COPILOT', 'the agent brings the name in the middle; no config key was set')
     await new Promise((resolve, reject) => {
       http.get(`http://127.0.0.1:${port}/`, res => {
         assert.equal(res.statusCode, 200)

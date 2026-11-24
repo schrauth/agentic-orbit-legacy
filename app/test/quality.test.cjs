@@ -5,9 +5,9 @@ const { test } = require('node:test')
 
 const { classifyShell } = require('../out/test-entry.js')
 const { projectView } = require('../out/test-entry.js')
-const { setupFrom } = require('../out/test-entry.js')
+const { setupFrom, mergeSetup } = require('../out/test-entry.js')
 const { emptyBoard, transitionBoard } = require('../out/test-entry.js')
-const { HOOK_EVENTS, hookJson } = require('../out/test-entry.js')
+const { COPILOT_EVENTS, hookJson } = require('../out/test-entry.js')
 
 test('shell classification keeps wrappers, nested network calls, and PowerShell file commands', () => {
   const setup = setupFrom()
@@ -15,6 +15,17 @@ test('shell classification keeps wrappers, nested network calls, and PowerShell 
   assert.equal(classifyShell('sudo env MODE=1 timeout 5 curl -I https://example.com', 'fetch', setup).station, 'web')
   assert.equal(classifyShell('echo "$(curl -I https://example.com)"', 'fetch', setup).station, 'web')
   assert.equal(classifyShell('Get-Content .\\README.md', '', setup, true).station, 'files')
+})
+
+test('what the person sets wins over what the agent brings, and CORE is the neutral fallback', () => {
+  assert.equal(setupFrom().core, 'CORE')
+  const brought = { coreName: 'COPILOT', memoryServers: ['memory'] }
+  assert.equal(setupFrom(brought).core, 'COPILOT')
+  assert.deepEqual([...setupFrom(brought).memoryServers], ['memory'])
+  const merged = mergeSetup(brought, { coreName: 'MINE' })
+  assert.equal(setupFrom(merged).core, 'MINE')
+  assert.deepEqual([...setupFrom(merged).memoryServers], ['memory'], 'an unset key keeps what the agent brings')
+  assert.deepEqual([...setupFrom(mergeSetup({}, {})).memoryServers], [], 'no adapter defaults, no memory server')
 })
 
 test('Fraunhofer light theme selects its palette and keeps custom color overrides', () => {
@@ -81,8 +92,9 @@ test('hook manifest lists every event exactly once and parses as JSON', () => {
   const parsed = JSON.parse(manifest)
 
   assert.equal(parsed.version, 1)
-  assert.deepEqual(Object.keys(parsed.hooks), [...HOOK_EVENTS])
-  for (const event of HOOK_EVENTS) {
+  const events = Object.keys(COPILOT_EVENTS)
+  assert.deepEqual(Object.keys(parsed.hooks), events)
+  for (const event of events) {
     const entries = parsed.hooks[event]
     assert.equal(entries.length, 1, `${event} must appear exactly once`)
     assert.equal(entries[0].type, 'command')

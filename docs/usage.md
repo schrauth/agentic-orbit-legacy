@@ -104,7 +104,7 @@ Two decoupled sources are available. The observer hook — the map's main feed �
 
 ### Workspace hooks
 
-The app's `--install-hooks <path-to-the-project>` option writes `.github/hooks/hooks.json` and `.github/hooks/agentic-orbit-hook.js` into the project. The app ships no guard. The observer appends one compact JSON line per call to a file in the OS temp folder; a project's own guard appends one only when it denies. Each line holds metadata only: the event, tool name, ids, timings, status, a short description, a command's name, a skill's name, a file's last two path parts, and an address's host — never a directory above the file, a query string or a login. The app watches that file and turns the lines into map events: a session's start and model, your messages, every tool call's start and end, failures, and the end of a turn.
+The app's `init <path>` command (or `--install-hooks <path>`) writes `.github/hooks/hooks.json` and `.github/hooks/agentic-orbit-hook.js` into the project. The app ships no guard. The observer appends one compact JSON line per call to a file in the OS temp folder; a project's own guard appends one only when it denies. Each line holds metadata only: the event, tool name, ids, timings, status, a short description, a command's name, a skill's name, a file's last two path parts, and an address's host — never a directory above the file, a query string or a login. The app watches that file and turns the lines into map events: a session's start and model, your messages, every tool call's start and end, failures, and the end of a turn.
 
 The observer is fail-safe by design: it always exits `0` within milliseconds and answers `preToolUse` with a valid allow JSON, even when the app is not running, so it never blocks the agent. Hooks are loaded when a Copilot session starts, so install them before starting a new session.
 
@@ -120,15 +120,15 @@ The proxy is optional and supplies the context-window ring. Point your custom mo
 
 ### Other agent hosts
 
-The map is host-neutral, and a ready-made adapter ships for GitHub Copilot in VS Code today. The feed is open: another IDE or agent host needs its own adapter writing the same compact lines, and, where its tool names differ, a classifier entry. The app host, page and optional proxy do not change. [Other IDEs and agent hosts](./other-hosts.md) describes the producer mapping, the classifier seam, the rules a port must keep and what is still Copilot-shaped.
+The map is host-neutral, and a ready-made adapter ships for GitHub Copilot in VS Code today. The feed is open: another IDE or agent host needs its own adapter writing the same compact lines, and, where its tool names differ, a classifier entry. The app host, page and optional proxy do not change. [Where host knowledge lives](./other-hosts.md) describes the producer mapping, the classifier seam and the rules a port must keep.
 
 ## Setup
 
-The app reads its setup from a JSON file passed with `--config` (see [Installation and operation](./app.md)); the page's side menu overrides palette, layout, motion, pace and language while it runs. The keys:
+The app reads its setup from a JSON file passed with `--config` (see [Installation and operation](./app.md)); the page's side menu overrides palette, layout, motion, pace and language while it runs. An agent brings its own defaults, and a config key always wins. The keys:
 
 | Key | Default | Meaning |
 | --- | --- | --- |
-| `coreName` | `CORE` | What the circle in the middle of the map says, up to ten characters; once a model answers, its family stands there instead |
+| `coreName` | `CORE`, or the agent's name (`COPILOT`) | What the circle in the middle of the map says, up to ten characters; once a model answers, its family stands there instead |
 | `contextWindowLimit` | `128000` | Tokens the ring is full at |
 | `layout` | `you-top` | `you-top` / `you-bottom` |
 | `language` | `en` | `en`, `ru`, `es`, `fr`, `de`, `it` or `pt` |
@@ -137,7 +137,7 @@ The app reads its setup from a JSON file passed with `--config` (see [Installati
 | `colors` | — | Colours that replace the map's own, each written as `name=#rrggbb`, comma-separated. Names: `background`, `node`, `line`, `spoke`, `text`, `label`, `faint`, `accent`, `active`, `error`, `memory`, `memoryActive`, `route` |
 | `motion` | `full` | `full` / `reduced` |
 | `pace` | `normal` | `normal` / `slow`, which draws every data exchange at half speed |
-| `memoryServers` | `["memory"]` | MCP servers whose tools read as Memory |
+| `memoryServers` | the agent's list (`["memory"]` for GitHub Copilot) | MCP servers whose tools read as Memory |
 | `memoryCommands` | `[]` | Shell command names that read as Memory |
 | `memorySubcommands` | `[]` | Shell subcommands that read as Memory |
 | `memoryPaths` | `[]` | Path fragments: a file path holding one reads as Memory |

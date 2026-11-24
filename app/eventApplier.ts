@@ -4,7 +4,7 @@
 import type { Board, HookEvent } from '../types'
 import { shortModel } from '../hooks/classify'
 import { seated, transitionBoard, emptyBoard } from './board'
-import { classifyCopilot } from './classifyCopilot'
+import { classifyTool } from './classifyTool'
 import type { Setup } from '../hooks/setup'
 
 /** The state the translation carries between events: the board, the calls still open,
@@ -72,7 +72,7 @@ export function applyHookEvent(s: ApplierState, e: HookEvent, setup: Setup, now:
       break
     }
     case 'preToolUse': {
-      const { station, label } = classifyCopilot(e.tool ?? '', { description: e.description, command: e.commandName, urlHost: e.urlHost, url: e.url, fileTail: e.fileTail, file_path: e.filePath, skill: e.skill }, setup)
+      const { station, label } = classifyTool(e.tool ?? '', { description: e.description, command: e.commandName, urlHost: e.urlHost, url: e.url, fileTail: e.fileTail, file_path: e.filePath, skill: e.skill }, setup)
       // A call that launches a subagent also names it: the short description only, its prompt is content.
       // The id the child circles under is its own session's, minted only when the child starts, so
       // the launch cannot carry it. The name waits under the launch call's id until the child's first
@@ -150,7 +150,7 @@ export function applyHookEvent(s: ApplierState, e: HookEvent, setup: Setup, now:
         s.board = transitionBoard(s.board, { type: 'failure', id, station: 'hooks', label: e.tool ?? setup.t.stations.hooks, status: 'block' }, now).board
         break
       }
-      const { station, label } = classifyCopilot(e.tool ?? '', { description: e.description, command: e.commandName, urlHost: e.urlHost, url: e.url, fileTail: e.fileTail, file_path: e.filePath, skill: e.skill }, setup)
+      const { station, label } = classifyTool(e.tool ?? '', { description: e.description, command: e.commandName, urlHost: e.urlHost, url: e.url, fileTail: e.fileTail, file_path: e.filePath, skill: e.skill }, setup)
       s.board = transitionBoard(s.board, { type: 'failure', id, station, label: e.tool ?? label }, now).board
       break
     }

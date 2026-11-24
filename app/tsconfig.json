@@ -12,6 +12,7 @@
   },
   "include": [
     "*.ts",
+    "adapters",
     "../hooks",
     "../types/index.d.ts"
   ]

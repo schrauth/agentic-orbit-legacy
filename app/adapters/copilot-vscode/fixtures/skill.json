@@ -1,0 +1,10 @@
+{
+  "name": "a skill runs",
+  "event": "preToolUse",
+  "payload": {
+    "tool_name": "skill",
+    "tool_use_id": "sk1",
+    "tool_input": { "skill": "commit", "instructions": "SECRET" }
+  },
+  "expect": { "event": "preToolUse", "callId": "sk1", "skill": "commit" }
+}

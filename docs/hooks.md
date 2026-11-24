@@ -14,7 +14,7 @@ The host watches a JSONL file and draws one event per line:
 - The file lives at `$TMPDIR/agentic-orbit-<sha1(workspace)[:12]>.jsonl`, where `workspace` is the string given to `--workspace` — pass it absolutely.
 - `AGENTIC_ORBIT_EVENTS_FILE` (hook side) and `--events-file` (app side) override that path. Set both to the same file to remove every path ambiguity.
 
-The running host never writes into your project: it only reads this file and serves the page on loopback. `--install-hooks` is a separate command that writes the hook files and exits.
+The running host never writes into your project: it only reads this file and serves the page on loopback. `init` (or its flag name `--install-hooks`) is a separate command that writes the hook files and exits.
 
 ## Option A: use the ready-made observer
 
@@ -22,16 +22,16 @@ For a Copilot project without hooks, the shortest path is the observer that ship
 
 ```bash
 cd app
-npm start -- --install-hooks /absolute/path/to/the/project
+npm start -- init /absolute/path/to/the/project
 ```
 
-That writes `.github/hooks/hooks.json` and `.github/hooks/agentic-orbit-hook.js` into the project and exits. Start a new Copilot session so it loads them, then watch the project:
+That writes the agent's files — for Copilot, `.github/hooks/hooks.json` and `.github/hooks/agentic-orbit-hook.js` — into the project and exits; `--agent <id>` picks a host explicitly. Start a new Copilot session so it loads them, then watch the project:
 
 ```bash
 npm start -- --workspace /absolute/path/to/the/project
 ```
 
-The installer writes only the observer. The app ships no guard or policy; for your own policy, see [Guards](#guards). If the project already has `.github/hooks/hooks.json`, back it up first: the installer overwrites it.
+The installer writes these two files and nothing else. The app ships no guard or policy; for your own policy, see [Guards](#guards). If the project already has `.github/hooks/hooks.json`, back it up first: the installer overwrites it.
 
 ## Option B: keep your own hooks
 
@@ -156,7 +156,7 @@ process.stdin.on('end', () => {
 })
 ```
 
-The observer in [app/res/agentic-orbit-hook.js](../app/res/agentic-orbit-hook.js) is the reference implementation; it handles more payload spellings and reduces paths and addresses before writing.
+The observer in [app/adapters/copilot-vscode/](../app/adapters/copilot-vscode/) is the reference implementation; its `read` handles more payload spellings and reduces paths and addresses before writing. The build bundles it into the hook the installer copies.
 
 ### Two rules that keep the agent working
 

@@ -4,7 +4,7 @@ Thank you for taking the time to help.
 
 ## The project in brief
 
-A browser app that draws a live map of an agent's work. A ready-made adapter ships for GitHub Copilot in VS Code; the app is editor-independent and reads a frozen, host-neutral event format. It never sends anything anywhere and shows names, never content. Only the producer side — the observer installer and the Copilot tool classifier — is Copilot-specific; another IDE or agent host is a documented port, not a rewrite: see [Other IDEs and agent hosts](docs/other-hosts.md).
+A browser app that draws a live map of an agent's work. A ready-made adapter ships for GitHub Copilot in VS Code; the app is editor-independent and reads a frozen, host-neutral event format. It never sends anything anywhere and shows names, never content. Only the producer side is host-specific: one folder per host under [`app/adapters/`](app/adapters/README.md), plus the classifier's host tool names. Another IDE or agent host is a documented port, not a rewrite: see [Other IDEs and agent hosts](docs/other-hosts.md).
 
 ## The agent team
 
@@ -17,7 +17,7 @@ The repository carries its own Copilot agents in [`.github/agents/`](.github/age
 - A label never holds content: a file keeps the last two parts of its path, a web address its host, a shell command its description or name.
 - The observer hook stays fail-safe: it always exits `0` within milliseconds, whatever it is handed, and answers `preToolUse` with a valid allow JSON, even when the app is not running.
 - The app ships no guard: policy hooks belong to the project and are not part of this repository. A project's own guard reports a refusal with `status: "blocked"`, names only, like the observer.
-- A port for another host keeps the app core host-neutral: the adapter owns the host's payload and installer, and only the classifier gains host-specific names. See [Other IDEs and agent hosts](docs/other-hosts.md).
+- A port for another host keeps the app core host-neutral: one folder under `app/adapters/` owns the host's payload, installer and defaults, the registry and build gain one line each, and only the classifier gains host-specific names. See [the adapter guide](app/adapters/README.md).
 
 There is no linter or formatter configured: the type checks and the tests are the gate. Match the style of the file you are editing.
 

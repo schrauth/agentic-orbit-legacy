@@ -303,3 +303,10 @@ machinery, and one selector avoids a flag per host. Plan:
 adapter, so the reduction exists once; a host without `callId`/`agentId`
 still degrades to starts-only, as documented; a host fact outside the
 adapter contract is a review finding, not a configuration option.
+
+**Amendment (2026-11-24, plan `.spec/plans/adapter-seam-closeout-plan.md`):**
+The host's `preToolUse` answer is adapter data, not a shared-runtime
+constant. `Adapter.response(event, line)` returns the string the runtime
+writes before the line; the shared runtime keeps the order, the caps,
+mode `0600` and `exit 0`. This keeps ADR-001's fail-safe while letting a
+port answer its own host without editing `app/adapters/shared/runHook.ts`.

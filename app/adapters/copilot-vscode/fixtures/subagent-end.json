@@ -1,0 +1,6 @@
+{
+  "name": "a subagent ends",
+  "event": "agentStop",
+  "payload": { "agent_id": "a1" },
+  "expect": { "event": "agentStop", "agentId": "a1" }
+}

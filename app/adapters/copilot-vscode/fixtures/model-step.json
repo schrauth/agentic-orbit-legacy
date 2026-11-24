@@ -1,0 +1,6 @@
+{
+  "name": "the proxy measures a request",
+  "event": "modelStep",
+  "payload": { "model": "gpt-5", "prompt_tokens": 1200 },
+  "expect": { "event": "modelStep", "model": "gpt-5", "promptTokens": 1200 }
+}
