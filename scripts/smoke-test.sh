@@ -3,8 +3,9 @@
 # hook script, so every reporting station lights up on the map in a controlled way.
 # Four subagents arrive one after another and each makes a call of its own, so their
 # planets gather around the Agents station and reach Files, Shell, Network and Memory.
-# Two memory calls of the main agent light the Memory station too. The run takes about
-# 70 seconds, with a beat between the steps.
+# Two memory calls of the main agent light the Memory station too, and two model steps the
+# proxy would have measured light the Model station and fill the context ring. The run takes
+# about 75 seconds, with a beat between the steps.
 #
 #   - Nothing is read, written or sent: the events carry names and figures only.
 #   - Open the map first (Agentic Orbit: Open); each pulse appears as it fires.
@@ -55,6 +56,9 @@ fire sessionStart '{"model":"gpt-5.2"}'
 
 echo "— Your message                           → You"
 fire userPromptSubmitted '{}'
+
+echo "— Model request                           → Model (12k prompt tokens)"
+fire modelStep '{"model":"gpt-5.2","prompt_tokens":12000}'
 
 echo "1. View a file                           → Files (smoke/README.md)"
 fire preToolUse  '{"tool_name":"view","tool_use_id":"t1","tool_input":{"file_path":"/tmp/smoke/README.md"}}'
@@ -135,13 +139,16 @@ fire agentStop '{"agent_id":"a2"}'
 fire agentStop '{"agent_id":"a3"}'
 fire agentStop '{"agent_id":"a4"}'
 
+echo "— Model request again                     → Model (34k prompt tokens, ring grows)"
+fire modelStep '{"model":"gpt-5.2","prompt_tokens":34000}'
+
 echo "— Answer ready                            → wide ring"
 fire agentStop '{}'
 
 AFTER=$(wc -l < "$FILE")
 echo
-echo "Lines after: ${AFTER} (expected: $((BEFORE + 45)))"
-if [ "$AFTER" -ge "$((BEFORE + 45))" ]; then
+echo "Lines after: ${AFTER} (expected: $((BEFORE + 47)))"
+if [ "$AFTER" -ge "$((BEFORE + 47))" ]; then
   echo "✓ All events written. Panel open? Then every reporting station should have lit up."
 else
   echo "✕ Lines are missing — the hook did not write every event."

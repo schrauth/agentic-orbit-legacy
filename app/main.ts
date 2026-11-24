@@ -1,13 +1,13 @@
 // The live page: it holds nothing but the drawing. The board arrives whole from the host over the
-// event stream, and every frame renders it the same way the demo's page does. The
-// side menu tunes the looks here on the page — they override what the host's setup says.
+// event stream, and every frame renders it. The side menu tunes the looks here on the page —
+// they override what the host's setup says.
 import { setupFrom, type Setup } from '../hooks/setup'
 import { LANGUAGES } from '../hooks/text'
 import { projectView } from '../hooks/view'
 import type { ViewProjection } from '../types'
 import { renderView } from './render'
 
-/** How often the map is redrawn while it runs: the demo keeps the same beat. */
+/** How often the map is redrawn while it runs. */
 const REDRAW_MS = 1000
 
 const state: { setup?: Setup; board?: Parameters<typeof projectView>[0]; clock: number } = {

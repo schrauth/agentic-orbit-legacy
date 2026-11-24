@@ -1,5 +1,5 @@
 // Which station a GitHub Copilot tool call belongs to and what to call it: a name, never content.
-// Reuses the app's own shell classifier, so the same command line reads the same in the app and the demo.
+// Reuses the app's own shell classifier, so the same command line reads the same way.
 import type { StationId } from '../types'
 import { classifyShell, hostOf, isMemoryPath } from '../hooks/classify'
 import type { Setup } from '../hooks/setup'
@@ -47,7 +47,7 @@ function memoryRow(name: string, input: Record<string, unknown>, setup: Setup): 
  * A tool of the GitHub Copilot agent, named as Copilot names it, mapped to a station of the map.
  *
  * The switch below answers to three kinds of name, and every `case` sits under the comment that says
- * which one it is. **Pinned** names are the ones this repository's tests, demo or docs actually feed
+ * which one it is. **Pinned** names are the ones this repository's tests or docs actually feed
  * the classifier: a wrong mapping breaks a test. **Unpinned** names are answered for call shapes
  * nothing here feeds, so no test would notice if one were wrong — they are an open question, not a
  * promise, and the review's F-61 tracks whether they should stay. **MCP** names are read after the
@@ -62,7 +62,7 @@ export function classifyCopilot(tool: string, input: Record<string, unknown>, se
 
   switch (tool) {
     // ---- Files ---------------------------------------------------------------------------------------------
-    // Pinned: the file tools the demo and the tests feed.
+    // Pinned: the file tools the tests feed.
     case 'read_file':
     case 'edit_file':
     case 'create_file':
@@ -91,7 +91,7 @@ export function classifyCopilot(tool: string, input: Record<string, unknown>, se
     case 'search_files':
     case 'grep':
       return { station: 'files', label: 'Grep' }
-    // Unpinned: no test, demo row or document names `glob`, so nothing here would notice a wrong mapping.
+    // Unpinned: no test or document names `glob`, so nothing here would notice a wrong mapping.
     case 'glob':
       return { station: 'files', label: 'Glob' }
     // Pinned: `run_in_terminal`, whose command the app's own classifier reads.
@@ -139,7 +139,7 @@ export function classifyCopilot(tool: string, input: Record<string, unknown>, se
       return { station: 'skills', label: str(input.skill) !== '' ? str(input.skill) : t.skill }
 
     // ---- The person ------------------------------------------------------------------------------------------
-    // Pinned: `ask_followup_question`, which the demo feeds.
+    // Pinned: `ask_followup_question`, which the tests feed.
     case 'ask_followup_question':
     // Unpinned: `ask_user_question`.
     case 'ask_user_question':

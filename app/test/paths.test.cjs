@@ -30,6 +30,7 @@ test('Copilot tool mapping sends each tool to its station', () => {
   assert.equal(classifyCopilot('skill', { skill: 'commit' }, setup).station, 'skills')
   assert.equal(classifyCopilot('fetch_webpage', { url: 'https://example.com/x' }, setup).station, 'web')
   assert.equal(classifyCopilot('web_search', {}, setup).station, 'web')
+  assert.equal(classifyCopilot('ask_followup_question', {}, setup).station, 'you')
   // MCP: a server the person named as memory reads as Memory, any other as the network's periphery.
   assert.equal(classifyCopilot('mcp__memory__get', { id: 'abc' }, setup).station, 'memory')
   assert.equal(classifyCopilot('mcp__other__x', {}, setup).station, 'web')

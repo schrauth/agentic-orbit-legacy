@@ -1,5 +1,5 @@
 // The map's state: one board, entries begun and finished,
-// counts, faults, agents, context. Plain state in the host, shared with the demo.
+// counts, faults, agents, context. Plain state in the host.
 import type { Board, BoardEntryStart, BoardTransition, BoardTransitionResult, Entry, StationId, Status } from '../types'
 import { clean } from '../hooks/classify'
 import { AGENT_FADE_MS, AGENT_HOLD_MS } from '../hooks/draw'

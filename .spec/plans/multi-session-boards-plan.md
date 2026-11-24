@@ -37,8 +37,9 @@ Today the whole pipeline assumes exactly one live session per workspace:
   session colors. The page ([main.ts](../../app/main.ts)) already persists a choice in
   localStorage (log size) and already renders whole boards from SSE frames
   ([http.ts](../../app/http.ts): `setup`, then `board`, plus a 1s heartbeat while
-  entries run). The demo feeds session-less events through the same applier, so it maps
-  onto the implicit bucket unchanged.
+  entries run). The browser workshop in `demo/` is retired and no longer a consumer;
+  session-less events still go through the same applier and land in the implicit
+  bucket, so the app's behavior is unchanged.
 
 The change: a host-free session registry keeps one `ApplierState` per session id; a
 pure `mergeBoards` derives the workspace view; the HTTP face gains a host-wide view
@@ -54,7 +55,8 @@ its own.
 
 1. **One `ApplierState` per session (ADR-009).** The registry keys states by the hook's
    `session` field. Events with no session id go to one implicit bucket, which keeps
-   today's behavior for hosts that omit ids and keeps the demo untouched.
+   today's behavior for hosts that omit ids; the retired demo changes nothing about
+   this path.
 2. **The merged view is derived, not double-applied.** There is exactly one apply path
    per event; `mergeBoards` is a pure projection (entries interleaved by `startedAt`
    and capped, counts and faults summed, agent seats unioned). Cross-session resets,
@@ -330,8 +332,9 @@ the hues, the quiet wording, the retention window and capacity, and the honesty 
 ## Guard-rails
 
 - **The shared translation stays host-free (ADR-003).** `sessions.ts` imports
-  `eventApplier`, `board` and `types` only; the demo keeps working unchanged
-  (its session-less events take the implicit bucket and behave exactly as today).
+  `eventApplier`, `board` and `types` only. The retired demo no longer constrains
+  this: session-less events still take the implicit bucket and behave exactly as
+  today, so the app's behavior is unchanged.
 - **The events file, hook script and hook manifest are untouched.** No wire change,
   no new telemetry channel (ADR-007's pattern holds: the proxy keeps only appending).
 - **Single-session parity is the contract.** With one session every view, color and

@@ -4,7 +4,7 @@ The app draws a live map of the work: which stations are used, when, for how lon
 
 ## What it observes
 
-To draw the map, the app's workspace hook is handed every tool call's whole input, including command lines and the text written to files, and the loopback proxy, when you turn it on, sees the model's request and response streams pass through unchanged. That is how a map that follows tool calls works; it is also the whole of what the app can see.
+To draw the map, the workspace hook receives every tool call's whole input, including command lines and file text; the loopback proxy, when on, sees the model's request and response streams unchanged. That is how a map that follows tool calls works — and the whole of what the app can see.
 
 ## What it takes from that
 
@@ -21,13 +21,13 @@ Control characters are taken out of every label before it is drawn.
 
 ## What it keeps, and where
 
-- The hook writes one compact JSON line per call, and every key in it is one of these: `v` (the line's format version), `event`, `tool`, `model`, `session`, `callId`, `agentId`, `ts`, `status`, `error`, `aborted`, `description`, `commandName`, `skill`, `fileTail` (a file's last two path parts), `urlHost` (an address's host), `promptTokens`. No key holds content. A project's own guard may write one more line of the same shape when it denies a call: the tool's name, `status: "blocked"`, and its own rule marker in `description` — never the command line, the path or the input it refused. The line goes to a file in the OS temp folder of the machine the session runs on. The app reads it from there and deletes nothing; the OS clears its temp folder on its own schedule. The path is `$TMPDIR/agentic-orbit-<hash of the workspace path>.jsonl`. The host binds `127.0.0.1` only, and writes nothing.
+- The hook writes one compact JSON line per call. Keys: `v` (format version), `event`, `tool`, `model`, `session`, `callId`, `agentId`, `ts`, `status`, `error`, `aborted`, `description`, `commandName`, `skill`, `fileTail` (a file's last two path parts), `urlHost` (an address's host), `promptTokens`. No key holds content. A project's own guard may write one more line of the same shape when it denies a call: the tool's name, `status: "blocked"`, and its rule marker in `description` — never the command line, path or refused input. The line goes to a file in the OS temp folder of the machine the session runs on; the app reads it and deletes nothing, and the OS clears its temp folder on its own schedule. Path: `$TMPDIR/agentic-orbit-<hash of the workspace path>.jsonl`. The host binds `127.0.0.1` only and writes nothing.
 - The page keeps one choice between visits, in the browser's own local storage: how many lines its log holds. The model's name is read from the current session's events — and, when the proxy is on, written there as one more line — and kept nowhere else.
 - Nothing else is written anywhere, and nothing is ever sent anywhere: the app makes no network requests and talks to no one.
 
 ## The proxy
 
-The loopback proxy is off by default. When you turn it on, it listens on `127.0.0.1` only, forwards each request to the base URL you set and reads the token usage from the stream. Per model request it appends one compact line — the model's name and the prompt token count, the same figures the map shows — to the same machine-local temporary file the workspace hook writes. It writes nothing anywhere else and keeps nothing between requests. What it holds of the answer while it runs is bounded, and it holds no text of it once the request is done: it searches a `usage` block, keeping at most the last 64 KB of an answer for that search, and if it finds none it counts the request's own size instead. Request bodies are held whole while they are forwarded, because a body cut short would reach the model corrupted; a request is the person's own and the operator's own size bound.
+The loopback proxy is off by default. When on, it listens on `127.0.0.1` only, forwards each request to the base URL you set and reads token usage from the stream. Per model request it appends one compact line — the model's name and prompt token count, the same figures the map shows — to the same machine-local temporary file the workspace hook writes. It writes nothing elsewhere and keeps nothing between requests. Its answer buffer is bounded: it searches a `usage` block, keeping at most the last 64 KB of an answer, and if it finds none it counts the request's own size instead. It holds no answer text once the request is done. Request bodies are held whole while forwarded, because a body cut short would reach the model corrupted; a request is the person's own and the operator's own size bound.
 
 ## Faults
 

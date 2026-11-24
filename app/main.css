@@ -1,5 +1,5 @@
-/* The live page's own look: the workshop's stylesheet with its controls gone, and a status bar in
-   their place — one word says whether the host's stream is flowing. This is the stylesheet the app serves. */
+/* The live page's own look: a status bar that says whether the host's stream is flowing.
+   This is the stylesheet the app serves. */
 :root,
 :root[data-theme='dark'] {
   --fg: #ebe6dc;

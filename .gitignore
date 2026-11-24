@@ -1,6 +1,4 @@
 .DS_Store
 .kiro/
 *.log
-demo/node_modules/
-demo/bundle.js
 .github/hooks/

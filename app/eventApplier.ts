@@ -1,5 +1,5 @@
-// One event → board translation, shared by the app host and the browser demo: the demo
-// replays exactly what the host performs, name parking included. Host-free by contract
+// One event → board translation, shared by the app host and its tests: the same path,
+// name parking included. Host-free by contract
 // (ADR-003): this module imports the board, the classifier and the hooks, nothing of the host.
 import type { Board, HookEvent } from '../types'
 import { shortModel } from '../hooks/classify'

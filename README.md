@@ -21,11 +21,11 @@ Inspired from [lot-map](https://github.com/alexeyw/lot-map) by Aleksei Volodin.
 
 ## Get started
 
-Pick the path that fits your setup:
-
+Currently, this app is ready for VS Code + GitHub Copilot:
 - **[Setup: VS Code + GitHub Copilot](docs/app.md)** — install the workspace hooks, start the host, open the map.
 - **[User guide](docs/usage.md)** — the features: stations, map, hooks and settings.
-- **[Setup: Other IDE or agent host](docs/other-hosts.md)** — the producer mapping, the classifier seam and what a port touches.
+
+In case you use a different IDE: **[Setup: Other IDE or agent host](docs/other-hosts.md)**
 
 
 ## How it works

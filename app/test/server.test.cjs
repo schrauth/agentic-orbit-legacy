@@ -260,7 +260,7 @@ test('the page palette menu and styles expose Fraunhofer light', () => {
   assert.match(css, /:root\[data-theme='fraunhofer'\]\s*\{\s*--fg: #1c3f52;\s*--bg: #f5f2ea;/)
 })
 
-test('the page has no controls of its own, and the workshop keeps its own', () => {
+test('the page has no controls of its own', () => {
   const pageHtml = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8')
   const pageCss = fs.readFileSync(path.join(__dirname, '..', 'main.css'), 'utf8')
   // In the browser the map scales with the window: no zoom, fold or show row, and no rule hiding one.
@@ -269,9 +269,6 @@ test('the page has no controls of its own, and the workshop keeps its own', () =
   // The bar's menu button wears the class the shared renderer's buttons wear: the class stays for it.
   assert.match(pageHtml, /id="menubtn" class="btn"/)
   assert.match(pageCss, /^\.btn \{/m)
-  // The workshop is the surface that does have them, and the renderer is shared with it.
-  const demoHtml = fs.readFileSync(path.join(__dirname, '..', '..', 'demo', 'index.html'), 'utf8')
-  assert.ok(demoHtml.includes('id="buttons"'), 'the workshop keeps its own buttons')
 })
 
 test('the installer writes the observer and its manifest, and no guard', () => {

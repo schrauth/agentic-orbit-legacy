@@ -2,9 +2,9 @@
 
 Thank you for taking the time to help.
 
-## The project in one line
+## The project in brief
 
-A browser app that draws a live map of GitHub Copilot's work. Its observer never blocks the agent; a project's own guard can report a refusal. It never sends anything anywhere and never shows content — only names. Today only Copilot's workspace hooks tell the map its story: the app runs beside any editor, but a second producer — another IDE's or agent host's hook — is future work.
+A browser app that draws a live map of an agent's work. A ready-made adapter ships for GitHub Copilot in VS Code; the app is editor-independent and reads a frozen, host-neutral event format. It never sends anything anywhere and shows names, never content. Only the producer side — the observer installer and the Copilot tool classifier — is Copilot-specific; another IDE or agent host is a documented port, not a rewrite: see [Other IDEs and agent hosts](docs/other-hosts.md).
 
 ## The agent team
 
@@ -12,12 +12,12 @@ The repository carries its own Copilot agents in [`.github/agents/`](.github/age
 
 ## Before you send a change
 
-- `cd app && npm ci && npm test` passes; this type-checks the app, builds it and runs its focused regression tests.
-- `cd demo && npm ci && npm run typecheck` passes; the demo is built from the same shared `hooks/` code as the app, so this catches drift between them. CI runs both on every pull request and every push to `main`.
+- `cd app && npm ci && npm test` passes; this type-checks the app, builds it and runs its focused regression tests. CI runs it on every pull request and every push to `main`.
 - Nothing new reaches the network, reads files outside its own workspace hook file, or starts processes other than the hook it installs.
 - A label never holds content: a file keeps the last two parts of its path, a web address its host, a shell command its description or name.
 - The observer hook stays fail-safe: it always exits `0` within milliseconds, whatever it is handed, and answers `preToolUse` with a valid allow JSON, even when the app is not running.
 - The app ships no guard: policy hooks belong to the project and are not part of this repository. A project's own guard reports a refusal with `status: "blocked"`, names only, like the observer.
+- A port for another host keeps the app core host-neutral: the adapter owns the host's payload and installer, and only the classifier gains host-specific names. See [Other IDEs and agent hosts](docs/other-hosts.md).
 
 There is no linter or formatter configured: the type checks and the tests are the gate. Match the style of the file you are editing.
 

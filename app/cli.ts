@@ -132,8 +132,8 @@ async function main(): Promise<void> {
   const setup = args.config !== undefined ? setupFromConfig(args.config) : {}
   // The palette defaults to dark: a map of the night's work. A config file or the page's menu says otherwise.
   if (setup.theme === undefined) setup.theme = 'dark'
-  // The memory servers default to the same list the shared setup hands out, so the app and the demo
-  // sort an mcp__memory__ call to the Memory station alike. A config file may empty the list.
+  // The memory servers default to the same list the shared setup hands out, so an mcp__memory__
+  // call lands on the Memory station by default. A config file may empty the list.
   if (setup.memoryServers === undefined) setup.memoryServers = ['memory']
 
   const eventsFile = args.eventsFile !== undefined ? args.eventsFile : eventsFileFor(args.workspace ?? '')

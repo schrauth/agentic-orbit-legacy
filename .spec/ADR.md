@@ -60,8 +60,8 @@ host module: it is handed a projection and draws it.
 
 **Rationale:** The classification, drawing and wording logic must stay
 testable and reusable outside the engine; the page must stay a renderer
-that the workshop ([`demo/`](../demo/)) can share, with no way to reach
-the host's state. Contracts live in [`types/index.d.ts`](../types/index.d.ts)
+that any host can share, with no way to reach the host's state.
+Contracts live in [`types/index.d.ts`](../types/index.d.ts)
 and the hook event schema, so cross-module changes go through the
 Architect. The bundling half of this boundary is checked mechanically —
 [`app/test/quality.test.cjs`](../app/test/quality.test.cjs) fails if the
@@ -157,7 +157,7 @@ nothing (corrected there); `proxy.ts` itself stays unchanged.
 
 ### ADR-008: The browser app is the product; the extension retires
 
-**Status:** Accepted
+**Status:** Accepted; its demo clause is superseded by ADR-014
 
 **Decision:** The standalone host becomes the product package `app/`
 (name `agentic-orbit`); the VS Code extension is retired and deleted
@@ -166,8 +166,8 @@ with its settings surface and `.vsix`. Its VS-Code-free core modules
 `classifyCopilot`, `hookManifest`, `render`) and the hook script move
 into the app, contents unchanged. The wire contract — the `v: 1` JSONL
 event lines, the `Board` type, telemetry-as-event — is frozen. The demo
-stays a workshop package; the producer side stays Copilot's hook
-manifest.
+stayed a workshop package until ADR-014 retired it; the producer side
+stays Copilot's hook manifest.
 
 **Rationale:** The app already runs the full pipeline outside VS Code,
 and the core was VS Code-free by design (ADR-006's list); dropping the
@@ -227,10 +227,11 @@ drawing and are cleared on an epoch change.
 
 **Rationale:** A second apply path would let the tabs disagree and make replay
 untestable. The product had no replay mode — only the demo's fake clock could
-rewind — while the File Orbit specification assumes one, so replay is added once,
-host-side, where the events file already is. Determinism comes from using event
-timestamps rather than wall-clock time and from clearing presentation state on a
-seek. Plan: `.spec/plans/file-orbit-view-plan.md`.
+rewind (since retired, ADR-014) — while the File Orbit specification assumes
+one, so replay is added once, host-side, where the events file already is.
+Determinism comes from using event timestamps rather than wall-clock time and
+from clearing presentation state on a seek. Plan:
+`.spec/plans/file-orbit-view-plan.md`.
 
 ### ADR-013: A file's identity is its reduced tail; LOC is a producer-side figure
 
@@ -253,3 +254,52 @@ two files with the same tail merge into one planet; a path outside the workspace
 keeps its tail but gets no LOC; search results and patch bodies are never read,
 so a search hit cannot become a planet. Plan:
 `.spec/plans/file-orbit-view-plan.md`.
+
+### ADR-014: The browser demo is retired
+
+**Status:** Accepted — supersedes ADR-008's demo clause
+
+**Decision:** The browser workshop `demo/` is removed entirely: the package
+(`demo/`, including its bundle and scenarios), its typecheck job in CI, the
+demo documentation and the demo test reference go with it. The app stays the
+only host. Nothing in the product behavior, the event wire contract or the
+shared contracts changes; the app's own typecheck keeps covering the shared
+`hooks/` modules.
+
+**Rationale:** The demo was never part of the app package and had no
+product role: its typecheck duplicated the app's typecheck, and its
+scenarios were no tests. The shared drawing code stays covered through
+`hooks/` and the app's tests; only ADR-008's "the demo stays a workshop
+package" is withdrawn.
+
+### ADR-015: Host adapters are a producer-side folder per host; the app stays host-blind
+
+**Status:** Accepted
+
+**Decision:** Every agent host is ported as one folder under
+`app/adapters/<id>/`, holding its lifecycle map, its payload reduction
+(`read`), its installer and its setup defaults; a static registry and the
+one selector `--agent <id>` choose it. A shared runtime owns what a port
+must not re-implement: the names-only reduction, the line writer,
+allow-first, exit `0` and the events-file path. The app's core modules
+(`server`, `http`, `board`, `render`, `main`, `eventApplier`, `proxy`,
+`hookWatcher`) never import an adapter; only `cli.ts` composes. The
+classifier remains the one place that decides a station. The wire stays
+`v: 1`; no field is added for a port. The only user-visible host fact is
+the agent's name (`label`), shown at startup and as the map's core label
+without a config file.
+
+**Rationale:** The port was already documented as a contract
+([docs/other-hosts.md](../docs/other-hosts.md)), but its mechanics were
+spread over the installer, the manifest, the observer script, the
+classifier and two defaults, so each port re-derived them and could
+silently weaken ADR-001 or ADR-002. A folder makes the boundary visible
+and reviewable ("a port is a folder"); a shared runtime keeps privacy and
+fail-safety in one audited place. A static registry avoids plugin
+machinery, and one selector avoids a flag per host. Plan:
+`.spec/plans/host-adapter-seam-plan.md`.
+
+**Consequences:** The Copilot observer becomes a generated bundle of its
+adapter, so the reduction exists once; a host without `callId`/`agentId`
+still degrades to starts-only, as documented; a host fact outside the
+adapter contract is a review finding, not a configuration option.
