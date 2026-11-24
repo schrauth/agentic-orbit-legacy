@@ -1,40 +1,42 @@
 # User guide
 
-Agentic Orbit shows Copilot activity as a live map in a browser app on your machine. This guide explains the map, its setup and where its events come from. For starting and running the app, see the [App guide](./app.md).
+Agentic Orbit shows Copilot activity as a live map in a browser app on your machine. This guide covers the map, its setup and where its events come from; to install and run it, see [Installation and operation](./app.md).
 
 ## The stations
 
 | Station | When it lights up |
 | --- | --- |
 | **Operator** | your messages, and the questions and files sent to you |
-| **Model** | each model request the proxy measures, and tools the map knows no station for yet |
-| **Memory** | MCP servers you name in the setup, and shell commands or paths you name there — without any of these, the station stays dark |
-| **Files** | file tools, and shell commands that work on files and nothing else — they read, search, move, delete or edit in place (`cat`, `grep`, `mv`, `rm`, `sed`, `tee`, `find … -delete`) |
+| **Model** | each model request the proxy measures, and tools without a station of their own |
+| **Memory** | MCP servers and shell commands or paths you name in the setup; otherwise dark |
+| **Files** | file tools, and shell commands that only read, search, move, delete or edit files (`cat`, `grep`, `mv`, `rm`, `sed`, `tee`, `find … -delete`) |
 | **Shell** | every other shell command |
-| **Network** | web fetch and search, MCP servers, and shell commands known to reach the network: `curl`, `gh`, `ssh`, `rsync`, `git push`, `npm install`, `docker pull` and the like — also inside `$(…)` |
-| **Browser** | browser tools — none of Copilot's reaches this station yet, so it waits |
-| **Agents** | subagents; their own calls start from this station |
+| **Network** | web fetch/search, MCP servers, and network shell commands: `curl`, `gh`, `ssh`, `rsync`, `git push`, `npm install`, `docker pull` and the like — also inside `$(…)` |
+| **Browser** | browser tools — none of Copilot's yet, so it waits |
+| **Agents** | subagents; their calls start here |
 | **Skills** | a skill the model runs, named in the row |
-| **Hooks** | a producer reports a deliberate refusal (`status: "blocked"`) and the row names the tool |
+| **Hooks** | a producer reports a deliberate refusal (`status: "blocked"`); the row names the tool |
+
+Three stations need project setup: **Memory**, **Skills** and **Hooks**. [Memory, Skills and Hooks](./memory-skills-hooks.md) explains what each needs.
 
 ### Memory is yours to name
 
-**Memory** lights up only for what you name in the setup: an MCP server in `memoryServers` (only the server `memory` is named by default), a shell command in `memoryCommands`, or a path fragment in `memoryPaths`. Without a memory server or command, the station never lights — and nothing is lost, it simply has nothing to watch.
+**Memory** lights up only for what you name in the setup: an MCP server in `memoryServers` (default: `memory`), a shell command in `memoryCommands`, or a path fragment in `memoryPaths`. Without one, the station stays dark — nothing is lost, it simply has nothing to watch.
 
 ### What waits
 
-A few things on the map are drawn and ready, but nothing reports them yet:
+A few things are drawn and ready, but nothing reports them yet:
 
-- **Browser** waits: no tool of Copilot's is read as this station, so pages Copilot fetches light **Network** instead.
-- **A call in the background** would keep its light and its clock hands after the turn that started it is over, until the task reports it ended. No event yet says which call that is, so every call ends when its turn does.
+- **Browser** waits: no Copilot tool maps to it, so fetched pages light **Network** instead.
+- **A call in the background** would keep its light and clock hands after its turn ends, until the task reports it ended. No event says which call that is, so every call ends with its turn.
 
-Both stay outside the smoke test for the same reason: there is nothing to fire at them.
+Both stay outside the smoke test because there is nothing to fire at them.
 
 ### How shell commands are read
 
-The stations go by the command's *name*, not by what it does:
+The stations go by the command's *name*, not what it does:
 
-- **Windows:** a PowerShell tool is read like Bash, with PowerShell's own names — `Get-Content` and `Select-String` light **Files**, `Invoke-WebRequest` lights **Network**. A program run by its full path is read by its name, also from a quoted path with a space, and `CURL.EXE` is `curl`.
+- **Windows:** PowerShell tools are read like Bash — `Get-Content` and `Select-String` light **Files**, `Invoke-WebRequest` lights **Network**. A program run by full path is read by its name, also from a quoted path with a space; `CURL.EXE` is `curl`.
 - **Side effects don't count:** a script that opens a connection itself, such as `python -c "…"`, shows as **Shell**.
 - **Wrappers are transparent:** a command behind `sudo`, `env`, `timeout`, `nohup`, `xargs` and the like is read as the command it runs, and `find … -exec` as the command it is told to run.
 - **`npx`** counts as **Network** only with `-y`; without it, it mostly runs what is installed already.
@@ -77,7 +79,7 @@ The centre and the **Model** station ring for a few seconds, and the feed gets a
 
 ### Subagents
 
-Each subagent still at work circles the **Agents** station — which sits far out beyond the ring of stations — as a small planet on an orbit of its own, and its calls start from there. The first four hold the four inner rings, one planet each; every subagent after that takes a place on one wide outer ring they all share. A planet keeps its seat — its ring, its place on it and its colour — for as long as it is on the map, whatever the rest of the crew does, and a seat opens again only once its planet has fully faded. Every planet wears a hue of its own; when more than six agents crowd the map, the hues start again from the first. The legend in the corner below names each colour with the short description its subagent was started with. A subagent that is done keeps circling for a minute before it fades.
+Each active subagent circles the **Agents** station, far out beyond the station ring, as a small planet on its own orbit; its calls start there. The first four take the four inner rings, one each; later subagents share one wide outer ring. A planet keeps its ring, place and colour while it is on the map, and its seat opens only after it has fully faded. Every planet has its own hue; above six agents, the hues repeat. The legend names each colour with the subagent's short description. A finished subagent keeps circling for a minute before it fades.
 
 ### The answer
 
@@ -85,7 +87,7 @@ One wide ring leaves the centre when the answer is ready.
 
 ### The feed below the map
 
-Under the map are a line that says what runs now, and the last rows:
+Under the map are the current activity line and the last rows:
 
 | Marker | Meaning |
 | --- | --- |
@@ -94,15 +96,15 @@ Under the map are a line that says what runs now, and the last rows:
 | `✕` | failed or blocked |
 | `◆` | a change of model |
 
-Finished calls that follow one another at one station fold into one row, marked `+2` for the two it stands for besides the one named. While the model thinks — the person's message open, no call running, the centre breathing — the line says so; an open call or the finished turn takes the words back. The map has no zoom or fold controls of its own: it scales with the window, and the looks menu at the top bar tunes the rest.
+Finished calls that follow one another at one station fold into one row, marked `+2` for the two it also stands for. While the model thinks — the person's message open, no call running, the centre breathing — the line says so; an open call or the finished turn takes the words back. The map has no zoom or fold controls: it scales with the window, and the looks menu at the top bar tunes the rest.
 
 ## How it sees Copilot work
 
-Two decoupled sources are available. The observer hook — the map's main feed — is Copilot's and reports Copilot's events only; a project's own guard can be the second producer and write only when it denies a call. No other agent host's story reaches the map yet: another IDE or host would need its own hook writing the same compact lines; [Hooks for your project](./hooks.md) shows that format and a minimal adapter.
+Two decoupled sources are available. The observer hook — the map's main feed — is Copilot's and reports Copilot's events only; a project's own guard can be a second producer and write only when it denies a call. No other agent host reaches the map yet: another IDE or host needs its own adapter writing the same compact lines. [Hooks for your project](./hooks.md) shows the format; [Other IDEs and agent hosts](./other-hosts.md) covers the port.
 
 ### Workspace hooks
 
-The app's `--install-hooks <path-to-the-project>` option writes `.github/hooks/hooks.json` and `.github/hooks/agentic-orbit-hook.js` into the project. The app ships no guard. The observer appends one compact JSON line per call to a file in the OS temp folder; a project's own guard appends one only when it denies — metadata only: the event, tool name, ids, timings, status, a short description, a command's name. The app watches that file and turns the lines into map events: a session's start and its model, your messages, every tool call's start and end, failures, and the end of a turn. One line holds metadata only: the event, tool name, ids, timings, status, a short description, a command's name, a skill's name, a file's last two path parts, and an address's host — never a directory above the file, never a query string, never a login.
+The app's `--install-hooks <path-to-the-project>` option writes `.github/hooks/hooks.json` and `.github/hooks/agentic-orbit-hook.js` into the project. The app ships no guard. The observer appends one compact JSON line per call to a file in the OS temp folder; a project's own guard appends one only when it denies. Each line holds metadata only: the event, tool name, ids, timings, status, a short description, a command's name, a skill's name, a file's last two path parts, and an address's host — never a directory above the file, a query string or a login. The app watches that file and turns the lines into map events: a session's start and model, your messages, every tool call's start and end, failures, and the end of a turn.
 
 The observer is fail-safe by design: it always exits `0` within milliseconds and answers `preToolUse` with a valid allow JSON, even when the app is not running, so it never blocks the agent. Hooks are loaded when a Copilot session starts, so install them before starting a new session.
 
@@ -116,9 +118,13 @@ If you write such a guard, keep it safe: deny only on an explicit rule match, an
 
 The proxy is optional and supplies the context-window ring. Point your custom model's base URL at `http://127.0.0.1:8317/v1` (see [Setup](#setup)). It forwards every request to your on-prem LLM unchanged — streamed, unbuffered — while reading token usage from the stream and appending a `modelStep` line to the shared events file. The map shows those model steps.
 
+### Other agent hosts
+
+The map is host-neutral, and a ready-made adapter ships for GitHub Copilot in VS Code today. The feed is open: another IDE or agent host needs its own adapter writing the same compact lines, and, where its tool names differ, a classifier entry. The app host, page and optional proxy do not change. [Other IDEs and agent hosts](./other-hosts.md) describes the producer mapping, the classifier seam, the rules a port must keep and what is still Copilot-shaped.
+
 ## Setup
 
-The app reads its setup from a JSON file passed with `--config` (see the [App guide](./app.md)); the page's side menu overrides palette, layout, motion, pace and language while it runs. The keys:
+The app reads its setup from a JSON file passed with `--config` (see [Installation and operation](./app.md)); the page's side menu overrides palette, layout, motion, pace and language while it runs. The keys:
 
 | Key | Default | Meaning |
 | --- | --- | --- |
@@ -135,7 +141,7 @@ The app reads its setup from a JSON file passed with `--config` (see the [App gu
 | `memoryCommands` | `[]` | Shell command names that read as Memory |
 | `memorySubcommands` | `[]` | Shell subcommands that read as Memory |
 | `memoryPaths` | `[]` | Path fragments: a file path holding one reads as Memory |
-| `memoryLabels` | `[]` | Tool relabelings as `tool=name`, e.g. `mcp__wiki__search=wiki` |
+| `memoryLabels` | `[]` | MCP tool relabelings as `tool=name`, e.g. `search=wiki` |
 
 The proxy has no config key: it is started with `--proxy <baseUrl>` and `--proxy-port` (default `8317`); the events file's place is a CLI flag (`--events-file`) or derived from the `--workspace` path.
 

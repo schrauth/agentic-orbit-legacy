@@ -2,7 +2,7 @@
 
 You ever wondered what your multiagent setup is doing in the background?
 
-A live map of GitHub Copilot's work: tool calls, model steps and agents pulse from the centre to their stations. It runs as a browser app on your machine, beside any editor.
+Agentic Orbit shows you, at a glance. A live map of tool calls, model steps and subagents — pulses from the centre to their stations, a console-style call log beside the map, and a context ring that fills as the session goes. It runs as a local browser app beside any editor.
 
 ![Agentic Orbit showing a map and call log in the Fraunhofer light theme](docs/agenticorbit_main.png)
 
@@ -10,50 +10,44 @@ A live map of GitHub Copilot's work: tool calls, model steps and agents pulse fr
 
 Inspired from [lot-map](https://github.com/alexeyw/lot-map) by Aleksei Volodin.
 
-## Run the map
+## What you get
 
-Watch a real Copilot session in a browser window of its own. Agentic Orbit runs beside the project: it adds no dependency to it, reads only the events file its workspace hook writes, and binds to your machine only.
+- **See everything.** Watch tool calls, model activity and subagents move across the map. Errors and refusals stay visible.
+- **Read every call.** A live log shows the time, place and duration of each call. Repeated calls fold into one row.
+- **Follow the work.** Subagents orbit the Agents station, memory calls get their own colour, and the context ring fills as the model works.
+- **Make it yours.** Change colours, layout, speed, language, log size and theme while it runs. No restart.
+- **Stay private.** The map runs locally and sends nothing anywhere. Labels are names only — a file, a host, a command. No prompts, code or command lines.
+- **Use your setup.** A ready-made adapter is included for GitHub Copilot in VS Code. Other IDEs and agent hosts can feed the same map with their own small adapter.
 
-### 1. Install the workspace hooks (once per project)
+## Get started
 
-Starting the host does **not** install hooks. Install them first — this writes `.github/hooks/` into the project and exits:
+Pick the path that fits your setup:
 
-```bash
-cd app
-npm install
-npm run build
-npm start -- --install-hooks /absolute/path/to/the/project
-```
+- **[Setup: VS Code + GitHub Copilot](docs/app.md)** — install the workspace hooks, start the host, open the map.
+- **[User guide](docs/usage.md)** — the features: stations, map, hooks and settings.
+- **[Setup: Other IDE or agent host](docs/other-hosts.md)** — the producer mapping, the classifier seam and what a port touches.
 
-If the project already has `.github/hooks/hooks.json`, back it up first: the installer overwrites that file. Start a new Copilot session afterwards so it loads the hooks. The app ships no guard: a project's own `preToolUse` hook can deny a call and report it, which lights the Hooks station; see [Hooks for your project](docs/hooks.md#guards).
 
-### 2. Watch the project
+## How it works
 
-```bash
-npm start -- --workspace /absolute/path/to/the/project
-```
+Agentic Orbit works in four steps:
 
-Open <http://127.0.0.1:8318>. Pass the project path absolutely so the host and the hook agree on the events file. Without installed hooks the map stays empty; the host never writes into the project. To watch an events file directly instead, use `--events-file <path>`; see the [App guide](docs/app.md) for that and all other options.
+1. **Observe:** a small observer captures what the agent does — through the agent's hooks or a sidecar.
+2. **Append:** it writes one compact line per event to a local file. A line describes a tool call, a model request or a subagent, with names, timings and figures only — never prompts, code or command lines.
+3. **Read:** a small local process watches that file, keeps the current state of the session and serves the page on `127.0.0.1`.
+4. **Visualize:** the browser page connects to that process and draws every update as the map, the call log and the context ring.
 
-The app does not require our hook script: any producer that appends the event lines works. [Hooks for your project](docs/hooks.md) shows the format, a manifest, a minimal adapter and how to test the feed.
+The observer is the host-specific part. The event format is stable, so another IDE or agent harness can write the same lines with its own observer and keep the same visualizer. The app adds no dependency to the watched project and never writes into it.
 
-Copilot is the one producer with a ready-made observer today: the map reads the events its workspace hook writes. The event format is host-neutral, so another agent host can feed the same map through its own adapter; no such adapter ships yet.
+## More documentation
 
-- Keep the map full-size on a second screen or shared display.
-- See every call in a console-style log, with timestamp, station, label and duration.
-- Tune palette, layout, motion, pace, language and log size while the session runs.
-
-See the [App guide](docs/app.md) for all options and details.
-
-## Learn more
-
-- [User guide: stations, map, hooks and settings](docs/usage.md)
-- [Hooks for your project: the event format and a minimal adapter](docs/hooks.md)
-- [Browser app guide](docs/app.md)
+- [Memory, Skills and Hooks](docs/memory-skills-hooks.md)
+- [Hooks and the event format](docs/hooks.md)
 - [Development and visual previews](docs/development.md)
 - [Privacy](PRIVACY.md)
-- [Changelog](CHANGELOG.md)
+- [Security](SECURITY.md)
 - [Contributing](CONTRIBUTING.md)
+- [Changelog](CHANGELOG.md)
 
 ## License
 

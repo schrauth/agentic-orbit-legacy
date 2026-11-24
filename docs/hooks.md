@@ -2,6 +2,8 @@
 
 Agentic Orbit does not need its own hook script in your project. It reads one events file, and any producer that appends the right lines to it can feed the map. This guide shows both ways: use the ready-made observer, or keep your own hooks and adapt their output.
 
+The format is host-neutral and frozen at `v: 1`. The observer and the manifest below are Copilot's; another IDE or agent host keeps its own hook configuration and points it at an adapter that writes the same lines. [Other IDEs and agent hosts](./other-hosts.md) covers the whole port — tool classification, subagents, the proxy and the rules a producer must keep.
+
 ## What the app reads
 
 The host watches a JSONL file and draws one event per line:
@@ -29,9 +31,7 @@ That writes `.github/hooks/hooks.json` and `.github/hooks/agentic-orbit-hook.js`
 npm start -- --workspace /absolute/path/to/the/project
 ```
 
-The installer writes only the observer. The app ships no guard and defines no policy; if you want your own, see [Guards](#guards) below.
-
-If the project already has `.github/hooks/hooks.json`, back it up first: the installer overwrites it.
+The installer writes only the observer. The app ships no guard or policy; for your own policy, see [Guards](#guards). If the project already has `.github/hooks/hooks.json`, back it up first: the installer overwrites it.
 
 ## Option B: keep your own hooks
 
@@ -80,7 +80,7 @@ Events the app does not know are dropped. A `preToolUse` without a matching end 
 
 ### A manifest
 
-Copilot loads every `*.json` under `.github/hooks/`. A full observer manifest looks like this:
+Copilot loads every `*.json` under `.github/hooks/`. This part is Copilot's; another host's hook file goes where that host loads it, and must write the same lines. A full observer manifest looks like this:
 
 ```json
 {
@@ -188,13 +188,13 @@ The map should show a Shell call that starts and finishes. If it stays dark, che
 
 ## Guards
 
-A guard is a project's own policy, not part of this app. The app installs none and defines no rules.
-
-If you want your own policy, point a `preToolUse` command hook at your script:
+A guard is a project's own policy, not part of this app; the app installs none and defines no rules. To add one, point a `preToolUse` command hook at your script:
 
 ```json
 {"version":1,"hooks":{"preToolUse":[{"type":"command","command":"node .github/hooks/my-guard.js","timeoutSec":5}]}}
 ```
+
+Copilot loads every `*.json` under `.github/hooks/`, so a separate `guard.json` works. If you edit the observer's `hooks.json`, keep its entries; the installer overwrites that file.
 
 The script returns `{"permissionDecision":"deny","permissionDecisionReason":"…"}` and appends a line with `status: "blocked"`:
 
@@ -202,4 +202,4 @@ The script returns `{"permissionDecision":"deny","permissionDecisionReason":"…
 {"v":1,"event":"errorOccurred","callId":"t1","tool":"edit_file","status":"blocked"}
 ```
 
-The app then lights the **Hooks** station red and names the tool. A deny alone is not enough for the map: Copilot reports the failed call at the tool's own station, so the Shell or Files circle turns red. The `status: "blocked"` line is what moves the row to the Hooks station. The reason string is for the agent, not the map; keep it a rule name, never the payload. Deny only on an explicit rule match, allow in doubt and exit `0`: Copilot treats a crashed command hook as a denial.
+The app then lights the **Hooks** station red and names the tool. A deny alone is not enough: Copilot reports the failed call at the tool's own station, so the Shell or Files circle turns red; the `status: "blocked"` line moves the row to Hooks. The reason string is for the agent, not the map; keep it a rule name, never the payload. Deny only on an explicit rule match, allow in doubt and exit `0`: Copilot treats a crashed command hook as a denial.
