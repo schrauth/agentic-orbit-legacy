@@ -1,33 +1,32 @@
 # Privacy
 
-The app draws a live map of the work: which stations are used, when, for how long, and how the calls were named. This page says exactly what it observes, what it keeps, and where it goes.
+Agentic Orbit maps tool calls, model activity and subagents. This page describes what it observes, retains and sends.
 
 ## What it observes
 
-To draw the map, the workspace hook receives every tool call's whole input, including command lines and file text; the loopback proxy, when on, sees the model's request and response streams unchanged. That is how a map that follows tool calls works — and the whole of what the app can see.
+The workspace hook receives each tool call's full input, including command lines and file text. When enabled, the loopback proxy sees model request and response streams unchanged. This is the full data available to the app.
 
 ## What it takes from that
 
-Names, and nothing else. The code that does so is `reduce` in `app/adapters/shared/reduce.ts`, `clean`, `hostOf` and `classifyShell` in `hooks/classify.ts`, and `classifyTool` in `app/classifyTool.ts`:
+The app reduces this input to names and figures. This is done by `reduce` in `app/adapters/shared/reduce.ts`, `clean`, `hostOf` and `classifyShell` in `hooks/classify.ts`, and `classifyTool` in `app/classifyTool.ts`:
 
 - a file: the last two parts of its path;
-- a web address: the host alone, without a login, password, path or query;
-- a shell command: the short description the model wrote for it, or the command's name, never the command line;
-- a search, a memory call, a subagent: the tool's name, or the short description it was started with, never the pattern, the query or the text;
-- a skill: its name, never the text it carried;
-- a refused tool: its name, never the input that was refused.
+- a web address: its host, without login, password, path or query;
+- a shell command: its short description or name, never the command line;
+- a search, memory call or subagent: its name or launch description, never its query or text;
+- a skill or refused tool: its name, never its input.
 
 Control characters are taken out of every label before it is drawn.
 
 ## What it keeps, and where
 
-- The hook writes one compact JSON line per call. Keys: `v` (format version), `event`, `tool`, `model`, `session`, `callId`, `agentId`, `ts`, `status`, `error`, `aborted`, `description`, `commandName`, `skill`, `fileTail` (a file's last two path parts), `urlHost` (an address's host), `promptTokens`. No key holds content. A project's own guard may write one more line of the same shape when it denies a call: the tool's name, `status: "blocked"`, and its rule marker in `description` — never the command line, path or refused input. The line goes to a file in the OS temp folder of the machine the session runs on; the app reads it and deletes nothing, and the OS clears its temp folder on its own schedule. Path: `$TMPDIR/agentic-orbit-<hash of the workspace path>.jsonl`. The host binds `127.0.0.1` only and writes nothing.
-- The page keeps one choice between visits, in the browser's own local storage: how many lines its log holds. The model's name is read from the current session's events — and, when the proxy is on, written there as one more line — and kept nowhere else.
-- Nothing else is written anywhere, and nothing is ever sent anywhere: the app makes no network requests and talks to no one.
+- The hook writes one compact JSON line per call with keys `v` (format version), `event`, `tool`, `model`, `session`, `callId`, `agentId`, `ts`, `status`, `error`, `aborted`, `description`, `commandName`, `skill`, `fileTail` (last two path parts), `urlHost` (host) and `promptTokens`. No key holds content. A project's guard may add a line with the tool name, `status: "blocked"` and a rule marker in `description`, never the command line, path or refused input. Lines are stored at `$TMPDIR/agentic-orbit-<hash of the workspace path>.jsonl`; the app reads but never deletes them, and the OS manages cleanup. The host listens only on `127.0.0.1` and writes nothing.
+- The page stores only the log size in browser local storage. It reads the model name from session events (the proxy adds it when enabled) and stores it nowhere else.
+- Other than the optional proxy forwarding to the base URL you configure, the app makes no network requests and sends nothing elsewhere.
 
 ## The proxy
 
-The loopback proxy is off by default. When on, it listens on `127.0.0.1` only, forwards each request to the base URL you set and reads token usage from the stream. Per model request it appends one compact line — the model's name and prompt token count, the same figures the map shows — to the same machine-local temporary file the workspace hook writes. It writes nothing elsewhere and keeps nothing between requests. Its answer buffer is bounded: it searches a `usage` block, keeping at most the last 64 KB of an answer, and if it finds none it counts the request's own size instead. It holds no answer text once the request is done. Request bodies are held whole while forwarded, because a body cut short would reach the model corrupted; a request is the person's own and the operator's own size bound.
+The proxy is off by default. When enabled, it listens on `127.0.0.1`, forwards requests to your configured base URL and reads token usage. It appends the model name and prompt-token count to the same temporary file and keeps nothing between requests. It searches a `usage` block, buffering at most the answer's last 64 KB; if none is found, it estimates from the request size. Answer text is discarded when the request ends. Request bodies are forwarded whole to avoid corruption; only the operator's size limit applies.
 
 ## Faults
 

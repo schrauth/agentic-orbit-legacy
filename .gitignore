@@ -2,3 +2,4 @@
 .kiro/
 *.log
 .github/hooks/
+.github/agents/

@@ -7,13 +7,13 @@ lifetime.
 
 ## Ownership
 
-- The **Architect** writes and maintains plans. It records when reality
-  diverges; a stale plan is a contract error.
-- The **Builder** works the plan task by task and ticks a task's
-  `- [ ]` checkbox only after that task's verification passed. Deviations
-  from the plan go to the Architect, never silently into code.
-- The **Memory & ADR Agent** never edits plans; durable decisions a plan
-  produced go to `../ADR.md` and `../DECISION_LOG.md`.
+- The plan owner keeps the plan aligned with the current code; a stale
+  plan is a contract error.
+- Implementers work task by task and tick a task's `- [ ]` checkbox only
+  after its verification passes. Record deviations in the plan rather
+  than silently changing scope.
+- Durable decisions belong in `../ADR.md` and `../DECISION_LOG.md`; plans
+  remain working documents, not the long-term decision record.
 
 ## Naming
 

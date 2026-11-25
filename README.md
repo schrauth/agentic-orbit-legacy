@@ -21,11 +21,10 @@ Inspired from [lot-map](https://github.com/alexeyw/lot-map) by Aleksei Volodin.
 
 ## Get started
 
-Currently, this app is ready for VS Code + GitHub Copilot:
-- **[Setup: VS Code + GitHub Copilot](docs/app.md)** — install the workspace hooks, start the host, open the map.
-- **[User guide](docs/usage.md)** — the features: stations, map, hooks and settings.
+**New here?** Start with the [quick setup for VS Code + GitHub Copilot](docs/app.md). It walks through the one-time hook installation and starting the local map. Watching a project only reads its events file; the one-time setup writes hook files into that project. Back up an existing `.github/hooks/hooks.json` before installing, because the installer replaces it.
 
-In case you use a different IDE: **[Setup: Other IDE or agent host](docs/other-hosts.md)**. Another host feeds the same map; what it takes is one small piece of glue, not a rewrite: **[What a host needs](app/adapters/README.md)**.
+- **[User guide](docs/usage.md)** — stations, map, hooks and settings.
+- Using another IDE or agent host? See [setup instructions](docs/other-hosts.md) and [what a host needs](app/adapters/README.md).
 
 
 ## How it works

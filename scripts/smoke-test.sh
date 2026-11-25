@@ -133,7 +133,7 @@ fire preToolUse  '{"tool_name":"bash","tool_use_id":"t8","tool_input":{"command"
 fire postToolUse '{"tool_name":"bash","tool_use_id":"t8","error":true}'
 
 echo "11. A producer reports a refusal          → Hooks (red, edit_file)"
-fire preToolUse  '{"tool_name":"edit_file","tool_use_id":"t9","tool_input":{"file_path":".github/agents/builder.md"}}'
+fire preToolUse  '{"tool_name":"edit_file","tool_use_id":"t9","tool_input":{"file_path":".github/agents/custom-agent.md"}}'
 fire errorOccurred '{"tool_name":"edit_file","tool_use_id":"t9","status":"blocked"}'
 
 echo "— Subagents done                          → planets fade one after another"

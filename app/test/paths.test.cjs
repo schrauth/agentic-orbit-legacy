@@ -273,7 +273,7 @@ test('a blocked line closes the open call at the hooks station, or lands there a
   const s = emptyState()
   const at = (ev, ms) => applyHookEvent(s, ev, setup, ms)
   // The observer's preToolUse opens the call; a producer's blocked line closes it as a refusal.
-  at({ event: 'preToolUse', callId: 'g1', tool: 'edit_file', filePath: '/w/.github/agents/builder.md' }, 100)
+  at({ event: 'preToolUse', callId: 'g1', tool: 'edit_file', filePath: '/w/.github/agents/custom-agent.md' }, 100)
   const open = s.board.entries.at(-1)
   assert.equal(open.station, 'files')
   at({ event: 'errorOccurred', callId: 'g1', tool: 'edit_file', status: 'blocked' }, 200)

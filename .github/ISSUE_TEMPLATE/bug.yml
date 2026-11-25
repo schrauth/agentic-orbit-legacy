@@ -19,7 +19,7 @@ body:
     attributes:
       label: App version
       description: From the top of CHANGELOG.md in your copy.
-      placeholder: 0.1.0
+      placeholder: 0.4.0
     validations:
       required: true
   - type: input

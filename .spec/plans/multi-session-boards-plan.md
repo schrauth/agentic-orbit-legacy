@@ -350,6 +350,6 @@ the hues, the quiet wording, the retention window and capacity, and the honesty 
   constants; config keys and defaults are unchanged.
 - **Agent seat union assumes host-unique agent ids** (true of Copilot today); if a
   future host reuses ids across sessions, revisit the union — note it then, not now.
-- **Commits and Git stay with the Version Control Agent.** The Builder works tasks,
-  ticks checkboxes, and reports deviations to the Architect — never silently into
-  code.
+- **Keep implementation and Git changes scoped.** Follow the repository's
+  instructions for Git; implement tasks in order, mark verification only after it
+  passes, and record deviations before changing scope.

@@ -16,35 +16,22 @@ change area via the index below; do not read the full file by default.
   it supports, if any
 ```
 
-Numbering: `M-001`, `M-002`, … in the order recorded. Never renumber,
-merge or delete an entry without updating every reference to it.
+IDs are stable; append new entries.
 
 ## Change-area index
 
 | Area | Covers | Entries |
 | --- | --- | --- |
-| `app/` | The host — `server`, `http`, `cli`, `proxy`, `eventApplier`, `board`, `classifyCopilot`, `hookWatcher`, `eventWriter`, `hookManifest` — and the page it serves, `main.ts` and `render.ts`, which ships as one classic script | M-001 |
-| `app/res` | The installed observer and its manifest — `agentic-orbit-hook.js`, `hooks.json` — must stay fail-safe and never block a call | — |
-| `hooks/` | Pure library: classification, drawing, feed, wording (`text.ts`), the projection (`view.ts`) | — |
-| `types` | Contracts in `types/index.d.ts`, and the hook event schema | — |
-| `docs` | README, CONTRIBUTING, PRIVACY, SECURITY, CHANGELOG, `docs/` | — |
-| `.spec/` | ADR, decision log, this register, plans, review | — |
+| `app/page` | Browser page, its entry point and served bundle | M-001 |
 
-### M-001: CommonJS `require` shipped into the webview's classic script
+### M-001: A browser module escaped the page bundle
 
-- **Area:** `app/`
-- **Symptom:** The panel is completely blank; no console or test failure
-  anywhere. Nothing renders, ever.
-- **Cause:** Commit `35860be` split `webview/main.ts` into `main.ts` +
-  `render.ts`, adding a runtime import. Under `"module": "commonjs"` the
-  compiler emitted `require("./render")` into the classic
-  `<script src="main.js">` the panel loads. `require` does not exist in a
-  webview, so the script throws a `ReferenceError` on its first line —
-  before the `message` listener registers — and the empty divs stay empty.
-  Extension host, Node tests and the esbuild-bundled demo all worked,
-  which is why it slipped through.
-- **Rule:** The page's shipped script must be a single bundle containing
-  no `require`/`import` (ADR-005). Type checks and Node-based tests never
-  prove the page runs; treat the compiled `out/web/bundle.js` as the
-  artifact to verify (guard test) and smoke-test the page after bundle
-  build changes.
+- **Area:** `app/page`
+- **Symptom:** The page renders blank because the browser throws before its
+  event listeners are registered, while Node tests still pass.
+- **Cause:** A CommonJS import was emitted into a classic browser script,
+  which has no `require` or module loader.
+- **Rule:** Ship the page as one self-contained bundle and test the built
+  artifact for `require`/`import` ([ADR-005](ADR.md#adr-005-the-page-ships-as-one-bundled-script),
+  [quality.test.cjs](../app/test/quality.test.cjs)). Node checks alone do not
+  validate the page.
