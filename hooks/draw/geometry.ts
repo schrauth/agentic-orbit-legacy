@@ -39,7 +39,7 @@ export const OUTER_SLOTS = 8
 export const HUB = CORE + 8
 /** One lap of a planet around the agents station: the innermost ring is the slowest, each one a little faster;
  * the outer ring, farthest out, takes the longest of all. */
-export const orbitLap = (ring: number): number => (ring >= INNER_SEATS ? 42_000 : 34_000 - ring * 3_500) * 1.2
+export const orbitLap = (ring: number): number => (ring >= INNER_SEATS ? 42_000 : 34_000 - ring * 3_500)
 
 export type Point = { x: number; y: number }
 /** The angle of place `i` on a ring turned `shift` places. */
