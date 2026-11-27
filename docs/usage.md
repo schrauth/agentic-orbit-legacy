@@ -71,7 +71,7 @@ A memory call flies as a **solid pulse** in a colour of its own, and the plain n
 
 ### The context window
 
-The ring around the centre fills as the session goes, with the percentage above the model name or brain icon. It turns amber at 70% and red at 90%. With Copilot, the ring gets token counts when a custom model endpoint is used through the [loopback proxy](#the-loopback-proxy).
+The ring around the centre fills as the session goes, with the percentage above the model name or brain icon. It turns amber at 70% and red at 90%. It needs the loopback proxy; see [How it sees Copilot work](#how-it-sees-copilot-work).
 
 ### A change of model
 
@@ -118,7 +118,7 @@ If you write such a guard, keep it safe: deny only on an explicit rule match, an
 
 ### The loopback proxy
 
-Built-in Copilot models do not use the proxy. If you bring your own OpenAI-compatible Chat Completions endpoint and want context-window telemetry, see [Start the map and loopback proxy together](./app.md#start-the-map-and-loopback-proxy-together) for the command and the base URL to set in your model client. The proxy forwards requests to your configured model endpoint and appends a `modelStep` line to the shared events file for each measured chat request. The map shows those steps and uses the prompt-token counts for the ring.
+The proxy is optional and supplies the context-window ring. See [Start the map and loopback proxy together](./app.md#start-the-map-and-loopback-proxy-together) for the command and the base URL to set in your model client. The proxy forwards requests to your configured model endpoint and appends a `modelStep` line to the shared events file for each measured chat request. The map shows those steps and uses the prompt-token counts for the ring.
 
 ### Other agent hosts
 
