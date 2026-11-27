@@ -118,6 +118,18 @@ export function sweepOpen(board: Board, now: number): Board {
   }
 }
 
+/** A turn boundary ends the subagents with it: every seat still at work is over, and every call a
+ * subagent never reported back is settled, so an interrupted subagent cannot claim work forever. */
+function closeSeats(board: Board, now: number): Board {
+  const entries = board.entries.map(e => (e.status === 'run' && e.agentId !== undefined ? { ...e, status: 'ok' as const, endedAt: now } : e))
+  if (board.agents === undefined) return { ...board, entries }
+  return {
+    ...board,
+    entries,
+    agents: board.agents.map(seat => (seat.goneAt === undefined ? { ...seat, goneAt: now } : seat)),
+  }
+}
+
 /** A new message clears what went wrong on the way to the last answer. */
 export function clearFaults(board: Board): Board {
   return board.faults === undefined ? board : { ...board, faults: {} }
@@ -135,7 +147,7 @@ export function transitionBoard(board: Board, transition: BoardTransition, now: 
     case 'reset':
       return { board: emptyBoard() }
     case 'prompt':
-      return { board: begin(clearFaults(board), { station: 'you', label: transition.label, from: 'inbound', status: 'ok' }, now).board }
+      return { board: closeSeats(begin(clearFaults(board), { station: 'you', label: transition.label, from: 'inbound', status: 'ok' }, now).board, now) }
     case 'entryStarted':
       return begin(board, transition.start, now)
     case 'entryFinished':
@@ -154,11 +166,14 @@ export function transitionBoard(board: Board, transition: BoardTransition, now: 
       return { board: agentDone(board, transition.agentId, now) }
     case 'turnFinished':
       return {
-        board: begin(
-          sweepOpen(board, now),
-          { station: 'you', label: transition.label, status: transition.status, ...(transition.mark === undefined ? {} : { mark: transition.mark }) },
+        board: closeSeats(
+          begin(
+            sweepOpen(board, now),
+            { station: 'you', label: transition.label, status: transition.status, ...(transition.mark === undefined ? {} : { mark: transition.mark }) },
+            now,
+          ).board,
           now,
-        ).board,
+        ),
       }
     case 'modelStep': {
       const started = begin(

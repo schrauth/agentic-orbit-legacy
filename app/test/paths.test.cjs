@@ -358,6 +358,63 @@ test('the now-line says the model thinks between the message and the answer', ()
   assert.equal(nowParts(s.board, setup.t).what, setup.t.idle)
 })
 
+test('the now-line falls back to the generic subagent name for an unnamed seat', () => {
+  const s = emptyState()
+  const at = (ev, ms) => applyHookEvent(s, ev, setup, ms)
+  // A child that was never launched by a parked task description has no name to show.
+  at({ event: 'sessionStart', model: 'gpt-5.2' }, 100)
+  at({ event: 'preToolUse', callId: 'child', agentId: 'a1', tool: 'read_file', filePath: '/w/src/a.ts' }, 200)
+  at({ event: 'postToolUse', callId: 'child' }, 300)
+  assert.equal(nowParts(s.board, setup.t).what, 'Agents: subagent')
+  assert.equal(describeNow(s.board, setup.t), 'Agents: subagent · gpt 5.2')
+})
+
+test('the now-line names an active subagent between calls and lets the turn close it', () => {
+  const s = emptyState()
+  const at = (ev, ms) => applyHookEvent(s, ev, setup, ms)
+  // A task launch parks its description; the child's first call claims it and its end leaves the seat at work.
+  at({ event: 'sessionStart', model: 'gpt-5.2' }, 100)
+  at({ event: 'userPromptSubmitted' }, 200)
+  at({ event: 'preToolUse', callId: 'launch1', tool: 'task', description: 'review the change' }, 300)
+  at({ event: 'preToolUse', callId: 'child1', agentId: 'a1', tool: 'read_file', filePath: '/w/src/a.ts' }, 400)
+  at({ event: 'postToolUse', callId: 'child1' }, 500)
+  at({ event: 'postToolUse', callId: 'launch1' }, 600)
+  // No call is open, but the subagent still works: the line names it, and the model stays at the right.
+  assert.equal(nowParts(s.board, setup.t).what, 'Agents: review the change')
+  assert.equal(describeNow(s.board, setup.t), 'Agents: review the change · gpt 5.2')
+  // A second seat still at work: the newest is named and the other counted.
+  at({ event: 'preToolUse', callId: 'launch2', tool: 'task', description: 'second task' }, 700)
+  at({ event: 'preToolUse', callId: 'child2', agentId: 'a2', tool: 'grep_search' }, 800)
+  at({ event: 'postToolUse', callId: 'child2' }, 900)
+  at({ event: 'postToolUse', callId: 'launch2' }, 1000)
+  assert.equal(nowParts(s.board, setup.t).what, 'Agents: second task and 1 more')
+  // One subagent stopping leaves the other as the line's work.
+  at({ event: 'agentStop', agentId: 'a1' }, 1100)
+  assert.equal(nowParts(s.board, setup.t).what, 'Agents: second task')
+  // The turn's end closes the rest: no seat claims work after it.
+  at({ event: 'agentStop' }, 1200)
+  assert.equal(nowParts(s.board, setup.t).what, setup.t.idle)
+  assert.equal((s.board.agents ?? []).every(seat => seat.goneAt !== undefined), true)
+  // A new message closes a stale seat before the model thinks again.
+  at({ event: 'preToolUse', callId: 'launch3', tool: 'task', description: 'stale task' }, 1300)
+  at({ event: 'preToolUse', callId: 'child3', agentId: 'a3', tool: 'read_file', filePath: '/w/src/c.ts' }, 1400)
+  at({ event: 'postToolUse', callId: 'child3' }, 1500)
+  at({ event: 'postToolUse', callId: 'launch3' }, 1600)
+  assert.equal(nowParts(s.board, setup.t).what, 'Agents: stale task')
+  at({ event: 'userPromptSubmitted' }, 1700)
+  assert.equal(nowParts(s.board, setup.t).what, setup.t.thinking)
+  assert.equal((s.board.agents ?? []).find(seat => seat.id === 'a3')?.goneAt, 1700)
+  // A subagent call still open at the turn's end is settled, and its seat no longer names the line.
+  at({ event: 'preToolUse', callId: 'launch4', tool: 'task', description: 'open task' }, 1800)
+  at({ event: 'preToolUse', callId: 'child4', agentId: 'a4', tool: 'read_file', filePath: '/w/src/d.ts' }, 1900)
+  at({ event: 'agentStop' }, 2000)
+  const openCall = s.board.entries.find(e => e.agentId === 'a4' && e.label === 'src/d.ts')
+  assert.equal(openCall.status, 'ok')
+  assert.equal(openCall.endedAt, 2000)
+  assert.equal((s.board.agents ?? []).find(seat => seat.id === 'a4')?.goneAt, 2000)
+  assert.equal(nowParts(s.board, setup.t).what, setup.t.idle)
+})
+
 test('sessionStart names the model; modelStep steps, rings the context and finishes its entry', () => {
   const s = emptyState()
   // The name arrives with the session, before any proxy request: the status line can show it.

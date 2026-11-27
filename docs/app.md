@@ -76,7 +76,7 @@ The config file uses the setup keys: `language`, `coreName`, `layout`, `motion`,
 
 ## Using the map
 
-The page reconnects if the host restarts and keeps the last board while waiting. The map scales to the window; on a wide window a console-style log sits beside it, on a narrow one below. The log shows each call with timestamp, station, label and duration, follows new events while scrolled to the bottom, and holds 50–500 lines (100 by default).
+The page reconnects if the host restarts and keeps the last board while waiting; the new host replays the current session from the events file before tailing it, so an open call and its subagents come back with the map. The map scales to the window; on a wide window a console-style log sits beside it, on a narrow one below. The log shows each call with timestamp, station, label and duration, follows new events while scrolled to the bottom, and holds 50–500 lines (100 by default).
 
 The top bar's side menu changes palette, layout, motion, pace, language and log size; page changes take precedence over the host's setup.
 

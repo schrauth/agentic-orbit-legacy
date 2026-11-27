@@ -85,7 +85,7 @@ test('the core tails the events file and publishes the boards the events make', 
   try {
     core.onBoard(board => boards.push(board))
     assert.equal(core.board().entries.length, 0)
-    // The core tails from the file's end: only what lands while it watches becomes a board.
+    // The core replays the file, then tails: only what lands while it watches becomes a new board.
     fs.appendFileSync(file, line({ event: 'sessionStart', at: Date.now() }))
     await new Promise(r => setTimeout(r, 150))
     assert.ok(boards.length >= 1, 'the first append published the session start')
@@ -119,6 +119,42 @@ test('the core tails the events file and publishes the boards the events make', 
     assert.ok(fs.readFileSync(file, 'utf8').includes('"event":"modelStep"'), 'the telemetry landed as a line in the file')
   } finally {
     // A failed assertion must not leave the watcher holding the suite open.
+    core.close()
+    fs.rmSync(file, { force: true })
+  }
+})
+
+test('a restarted core replays the current session before it tails', async () => {
+  const file = path.join(os.tmpdir(), `ao-replay-${Date.now()}.jsonl`)
+  const first = 1_700_000_000_000
+  const second = first + 60_000
+  fs.writeFileSync(
+    file,
+    line({ event: 'sessionStart', model: 'old-model', ts: first }) +
+      line({ event: 'preToolUse', callId: 'old', tool: 'read_file', filePath: '/w/src/first.ts', ts: first + 1 }) +
+      line({ event: 'sessionStart', model: 'gpt-5.2', ts: second }) +
+      line({ event: 'userPromptSubmitted', ts: second + 1 }) +
+      line({ event: 'preToolUse', callId: 'launch', tool: 'task', description: 'review the change', ts: second + 2 }) +
+      line({ event: 'preToolUse', callId: 'child', agentId: 'a1', tool: 'read_file', filePath: '/w/src/second.ts', ts: second + 3 }) +
+      line({ event: 'postToolUse', callId: 'child', ts: second + 4 }),
+  )
+  const core = serveCore({ eventsFile: file, setup: SETUP })
+  try {
+    const replayed = core.board()
+    // The last session's model, not the first one's: replay starts at the last sessionStart.
+    assert.equal(replayed.model, 'gpt-5.2')
+    // The launch was replayed at its own time, so the task is still open and keeps its age.
+    const task = replayed.entries.find(e => e.station === 'agents' && e.status === 'run')
+    assert.ok(task !== undefined, 'the open task survived the restart')
+    assert.equal(task.startedAt, second + 2)
+    // The child's call claimed the parked description, and its seat names it.
+    assert.equal((replayed.agents ?? []).find(a => a.id === 'a1')?.name, 'review the change')
+    // Nothing of the session before the last sessionStart remains.
+    assert.equal(replayed.entries.some(e => e.label === 'src/first.ts'), false)
+    // The tail carries on from the replay: a live end settles the replayed task.
+    fs.appendFileSync(file, line({ event: 'postToolUse', callId: 'launch' }))
+    await until(() => core.board().entries.find(e => e.id === task.id)?.status === 'ok', 'the live end to settle the replayed task')
+  } finally {
     core.close()
     fs.rmSync(file, { force: true })
   }
