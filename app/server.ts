@@ -28,10 +28,10 @@ export type Host = {
 }
 
 /**
- * The event → board core: one state, one watcher, one publisher. The events file is resolved and
- * tailed through the shared helpers (`eventsFileFor`, then `watchEvents`), every
- * event applied through the shared translation (`applyHookEvent`), and
- * every change handed to whoever listens. No HTTP here — the caller wires the publishing.
+ * The event → board core: one state, one watcher, one publisher. The events file is resolved,
+ * its current session replayed, and the rest tailed through the shared helpers (`eventsFileFor`,
+ * then `watchEvents`); every event applied through the shared translation (`applyHookEvent`),
+ * and every change handed to whoever listens. No HTTP here — the caller wires the publishing.
  */
 export function serveCore(options: CoreOptions): Host {
   let state: ApplierState = emptyState()
@@ -42,8 +42,8 @@ export function serveCore(options: CoreOptions): Host {
     for (const listener of listeners) listener(state.board)
   }
 
-  const watcher = watchEvents(options.eventsFile, (e: HookEvent) => {
-    applyHookEvent(state, e, setup(), Date.now())
+  const watcher = watchEvents(options.eventsFile, (e: HookEvent, at: number) => {
+    applyHookEvent(state, e, setup(), at)
     publish()
   })
 

@@ -171,3 +171,23 @@ identity is its adapter label.
 Amendment (2026-11-24): The adapter supplies the `preToolUse` response, which
 the runtime writes before the event line while preserving its limits, file mode
 and exit behavior.
+
+### ADR-016: The host replays the current session before tailing
+
+**Status:** Accepted
+
+**Decision:** On start, the host replays the events file from the last
+`sessionStart` line and then tails it. Replayed events are applied at their own
+`ts`; live events keep the host's receive time. The now-line names an active
+subagent seat when no call is open, and a prompt or the turn's end closes every
+seat still active, so no subagent outlives its turn.
+
+**Rationale:** Tail-from-end made a host restart indistinguishable from an idle
+workspace: an open `task` and its subagent disappeared, and the now-line said
+"Nothing is running" between the subagent's calls. Replaying the last session is
+the state a continuously running host would hold, without persisting anything new
+and without reading anything beyond the names-only events file. Event timestamps
+keep entry ages and the trail honest across the restart. Closing seats at the
+turn boundary keeps the new now-line truthful when a subagent is interrupted.
+
+See [the replay and now-line plan](plans/host-replay-nowline-plan.md) and D-026.

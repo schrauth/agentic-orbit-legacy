@@ -3,18 +3,24 @@
 import type { Entry, StationId } from '../../types'
 import type { Palette } from '../palette'
 import { clock, indexOf, leg, n1 } from './geometry'
+import type { Point } from './geometry'
 import { TRAIL_HOLD_MS, TRAIL_FADE_MS } from './durations'
 
 const TRAIL_STOPS = 7
 
-/** The stations the main loop went through, oldest first, a station visited twice in a row counted once. */
+/** The stations the main loop went through, oldest first, a station visited twice in a row counted once.
+ * A prompt's inbound row is a turn boundary: at a station already the last stop it opens no stop and
+ * refreshes nothing, so the previous turn's closing Operator stop keeps its own moment; at a different
+ * station it starts a new stop like any other row. */
 export function routeOf(entries: readonly Entry[], max = TRAIL_STOPS): { station: StationId; at: number }[] {
   const stops: { station: StationId; at: number }[] = []
   for (const e of entries) {
     if (e.from === 'agents' || e.station === 'model') continue
     const last = stops[stops.length - 1]
-    if (last !== undefined && last.station === e.station) last.at = e.startedAt
-    else stops.push({ station: e.station, at: e.startedAt })
+    if (last !== undefined && last.station === e.station) {
+      // Only the main loop's own rows refresh a stop; a prompt must not revive the leg it just ended.
+      if (e.from !== 'inbound') last.at = e.startedAt
+    } else stops.push({ station: e.station, at: e.startedAt })
   }
   return stops.slice(-max)
 }
@@ -34,14 +40,14 @@ export function isThinking(entries: readonly Entry[]): boolean {
   return false
 }
 
-export function trail(entries: readonly Entry[], now: number, c: Palette, isStill: boolean, shift: number): string {
+export function trail(entries: readonly Entry[], now: number, c: Palette, isStill: boolean, shift: number, pointAt: (i: number) => Point): string {
   const stops = routeOf(entries)
   let out = ''
   for (let k = 1; k < stops.length; k++) {
     const from = stops[k - 1]
     const to = stops[k]
     if (from === undefined || to === undefined) continue
-    const { path, end } = leg(indexOf(from.station), indexOf(to.station), shift)
+    const { path, end } = leg(indexOf(from.station), indexOf(to.station), shift, pointAt)
     const isHead = k === stops.length - 1
     const age = now - to.at
     if (age >= TRAIL_HOLD_MS + TRAIL_FADE_MS) continue

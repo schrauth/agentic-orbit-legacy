@@ -22,7 +22,7 @@ IDs are stable; append new entries.
 
 | Area | Covers | Entries |
 | --- | --- | --- |
-| `app/page` | Browser page, its entry point and served bundle | M-001 |
+| `app/page` | Browser page, its entry point and served bundle | M-001, M-002 |
 
 ### M-001: A browser module escaped the page bundle
 
@@ -35,3 +35,20 @@ IDs are stable; append new entries.
   artifact for `require`/`import` ([ADR-005](ADR.md#adr-005-the-page-ships-as-one-bundled-script),
   [quality.test.cjs](../app/test/quality.test.cjs)). Node checks alone do not
   validate the page.
+
+### M-002: A long log label widened the whole page
+
+- **Area:** `app/page`
+- **Symptom:** One long label in the call log made the log panel grow past its
+  designed width and pushed the map aside; the page gained a horizontal
+  scrollbar.
+- **Cause:** `#feedwrap` is a flex item with a fixed flex-basis
+  (`flex: 0 0 <width>px`) but no `min-width: 0`, so its automatic minimum size
+  was the min-content width of the nowrap label. A nowrap label reports its
+  full text as min-content, and `min-width: 0` on the label alone cannot
+  shrink that chain.
+- **Rule:** Every flex item that carries host-derived text sets `min-width: 0`,
+  and a log label wraps (`white-space: normal`, `overflow-wrap: anywhere`)
+  instead of reaching for width. A panel's width is a design constant
+  (currently 480 px), never a function of its content; check with a long-token
+  probe in a headless browser.

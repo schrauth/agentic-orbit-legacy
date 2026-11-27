@@ -48,3 +48,9 @@ IDs are never reused; newest entries go last.
   by Git; repository guidance must not depend on them. This reverses D-004;
   protecting local definitions remains a developer choice.
 - **D-025 (2026-11-25):** The restarted repository uses version `0.4.0`, continuing the product's version sequence.
+- **D-026 (2026-11-27):** A host restart must replay the current session from its last
+  `sessionStart` before tailing, with replayed events applied at their own `ts`; and the
+  now-line must name an active subagent when no call is open, with seats closed at the
+  prompt and at the turn's end. See
+  [ADR-016](ADR.md#adr-016-the-host-replays-the-current-session-before-tailing) and the
+  [replay and now-line plan](plans/host-replay-nowline-plan.md).

@@ -30,26 +30,39 @@ export function foldRows(entries: readonly Entry[], max = 16): Row[] {
 }
 
 /**
- * The same in two parts, for a line that keeps its figures at the right: what runs now, and how full the context is with
- * the model's name. The model is left out while the line itself names a model step, so it is not said twice.
- * While the person's message is open with no call yet — the same state that breathes the centre — the thinking words
- * stand in for the idle ones; an open call and the finished turn take them back.
+ * What runs now, in one place so the two lines cannot drift: the last open call first, then the newest
+ * subagent seat still at work, then the thinking words, then idle. The open entry comes back too, so the
+ * figures can leave the model out while the line itself names a model step.
  */
-export function nowParts(board: Board, t: Strings): { what: string; meter: string } {
+function nowWhat(board: Board, t: Strings): { what: string; top?: Entry } {
   const running = board.entries.filter(e => e.status === 'run')
   const top = running[running.length - 1]
-  const what = top === undefined
-    ? (isThinking(board.entries) ? t.thinking : t.idle)
-    : `${t.stations[top.station]}: ${top.label}${running.length > 1 ? t.andMore(running.length - 1) : ''}`
+  if (top !== undefined) {
+    return { what: `${t.stations[top.station]}: ${top.label}${running.length > 1 ? t.andMore(running.length - 1) : ''}`, top }
+  }
+  const active = (board.agents ?? []).filter(seat => seat.goneAt === undefined)
+  const newest = active[active.length - 1]
+  if (newest !== undefined) {
+    return { what: `${t.stations.agents}: ${newest.name ?? t.subagent}${active.length > 1 ? t.andMore(active.length - 1) : ''}` }
+  }
+  return { what: isThinking(board.entries) ? t.thinking : t.idle }
+}
+
+/**
+ * The same in two parts, for a line that keeps its figures at the right: what runs now, and how full the context is with
+ * the model's name. The model is left out while the line itself names a model step, so it is not said twice.
+ * An open call comes first, then a subagent seat still at work; otherwise the thinking words stand in while the person's
+ * message is open — the same state that breathes the centre — and the finished turn takes them back.
+ */
+export function nowParts(board: Board, t: Strings): { what: string; meter: string } {
+  const { what, top } = nowWhat(board, t)
   const figures = [board.context === undefined ? '' : `${Math.round(board.context)}%`, board.model === undefined || top?.station === 'model' ? '' : shortModel(board.model)]
   return { what, meter: figures.filter(Boolean).join(' · ') }
 }
 
 export function describeNow(board: Board, t: Strings): string {
-  const running = board.entries.filter(e => e.status === 'run')
+  const { what, top } = nowWhat(board, t)
   const context = board.context === undefined ? '' : ` · ${t.context} ${Math.round(board.context)}%`
-  const top = running[running.length - 1]
-  const model = board.model !== undefined ? ` · ${shortModel(board.model)}` : ''
-  if (top === undefined) return `${isThinking(board.entries) ? t.thinking : t.idle}${context}${model}`
-  return `${t.stations[top.station]}: ${top.label}${running.length > 1 ? t.andMore(running.length - 1) : ''}${context}`
+  const model = board.model !== undefined && top === undefined ? ` · ${shortModel(board.model)}` : ''
+  return `${what}${context}${model}`
 }

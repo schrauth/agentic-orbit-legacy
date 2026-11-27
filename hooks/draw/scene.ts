@@ -10,13 +10,17 @@ import type { Strings } from '../text'
 import { W, H, CX, CY, NODE, CORE, HUB, MAP_WIDTH, MAP_ASPECT, aside, clock, edge, indexOf, n1, orbitDot, orbitLap, place, PLANET, INNER_SEATS } from './geometry'
 import type { Point } from './geometry'
 import { agentFadeGroup, beam, orbitBeam, pulse, ripple } from './effects'
-import { seatCrew, seatOf, seatShare, seatAngle, orbitRing, CREW_HUES, planet } from './crew'
+import { isAgentVisible, seatCrew, seatOf, seatShare, seatAngle, orbitRing, CREW_HUES, planet } from './crew'
 import { isThinking, trail } from './trail'
-import { AGENT_HOLD_MS, AGENT_FADE_MS } from './durations'
 
 export { MAP_WIDTH, MAP_ASPECT }
 
 const FONT = 'font-family="SF Mono, ui-monospace, Menlo, monospace"'
+const BRAIN_ICON =
+  'M0 -6.5C0 -10 -5.3 -10.8 -6.2 -6.8C-9.3 -7.1 -11 -3.4 -9.1 -1C-11.4 1.4 -10 5.2 -7 5.8C-7 9.5 -2.2 10.7 0 7.3' +
+  'C2.2 10.7 7 9.5 7 5.8C10 5.2 11.4 1.4 9.1 -1C11 -3.4 9.3 -7.1 6.2 -6.8C5.3 -10.8 0 -10 0 -6.5V7.3' +
+  'M-6.2 -6.8c-.2 1.6 .8 2.8 2.1 3.5M-9.1 -1c1-.7 2.6-.7 3.6.1M-7 5.8c0-1.6 1-3 2.5-3.5' +
+  'M6.2 -6.8c.2 1.6-.8 2.8-2.1 3.5M9.1 -1c-1-.7-2.6-.7-3.6.1M7 5.8c0-1.6-1-3-2.5-3.5'
 
 const PULSE_MS = 950
 const RIPPLE_MS = 540
@@ -27,10 +31,9 @@ const DONE_MS = 1250
 /** How slowly the thinking ring breathes around the core: a rhythm of its own, far from any call's beat. */
 const THINK_MS = 5000
 
-type Scene = { entries: Entry[]; board: Board; now: number; c: Palette; names: Strings['stations']; isStill: boolean; shift: number }
+type Scene = { entries: Entry[]; board: Board; now: number; c: Palette; names: Strings['stations']; isStill: boolean }
 
-function station(s: (typeof STATIONS)[number], i: number, { entries, board, now, c, names, isStill, shift }: Scene): { under: string; over: string } {
-  const p = place(i, shift)
+function station(s: (typeof STATIONS)[number], p: Point, { entries, board, now, c, names, isStill }: Scene): { under: string; over: string } {
   const x = n1(p.x)
   const y = n1(p.y)
   const count = board.counts[s.id] ?? 0
@@ -110,7 +113,8 @@ function station(s: (typeof STATIONS)[number], i: number, { entries, board, now,
   return { under, over }
 }
 
-export function drawMap(board: Board, now: number, setup: Setup): string {
+/** Without a browser motion sample, draw Agents at the endpoint for this board and time. */
+export function drawMap(board: Board, now: number, setup: Setup, agentsPosition?: number): string {
   const base = setup.theme === 'light' ? LIGHT : setup.theme === 'fraunhofer' ? FRAUNHOFER : DARK
   const c: Palette = { ...base, ...setup.colors }
   // How many places the ring is turned. The stations keep their order, so the far side of the person is always the network.
@@ -133,11 +137,15 @@ export function drawMap(board: Board, now: number, setup: Setup): string {
   const anyRunning = recent.some(e => e.status === 'run')
   // The main loop thinks while none of its calls is open and no answer has arrived since the message.
   const thinking = isThinking(board.entries)
-  const agentsAt = place(indexOf('agents'), shift)
   /** The subagents that get a planet of their own: those at work, and those whose stay is not yet up.
    * Each holds the seat it was given — an inner ring of its own, or a place on the outer one — and
    * keeps it for as long as it is on the map: a planet never slides to another seat when the crew changes. */
-  const crew = (board.agents ?? []).filter(s => s.goneAt === undefined || now - s.goneAt < AGENT_HOLD_MS + AGENT_FADE_MS)
+  const crew = (board.agents ?? []).filter(s => isAgentVisible(s, now))
+  const agentsTarget = crew.length > 0 ? 1 : 0
+  const position = isStill ? agentsTarget : agentsPosition ?? agentsTarget
+  const points = STATIONS.map((_, i) => place(i, shift, position))
+  const pointAt = (i: number): Point => points[i]
+  const agentsAt = pointAt(indexOf('agents'))
   seatCrew(crew)
   const isBad = (e: Entry): boolean => e.status === 'block' || e.status === 'err'
   const tone = (e: Entry): [string, string] => (e.station === 'memory' ? [c.mem, c.memHot] : [c.accent, c.hot])
@@ -153,7 +161,7 @@ export function drawMap(board: Board, now: number, setup: Setup): string {
   // Spokes first, then whatever flies along them, then the nodes on top.
   // A spoke wears in with use: by the end of a session the map shows where the work went.
   STATIONS.forEach((s, i) => {
-    const p = place(i, shift)
+    const p = pointAt(i)
     const a = edge(core, p, HUB)
     const b = edge(p, core, NODE)
     const worn = Math.min(1, Math.log2(1 + (board.counts[s.id] ?? 0)) / 7)
@@ -162,10 +170,10 @@ export function drawMap(board: Board, now: number, setup: Setup): string {
     if (worn > 0) body += `${line} stroke="${s.id === 'memory' ? c.mem : c.accent}" opacity="${n1(worn * 0.55)}"/>`
   })
 
-  const scene: Scene = { entries: recent, board, now, c, names: setup.t.stations, isStill, shift }
-  const drawn = STATIONS.map((s, i) => station(s, i, scene))
+  const scene: Scene = { entries: recent, board, now, c, names: setup.t.stations, isStill }
+  const drawn = STATIONS.map((s, i) => station(s, pointAt(i), scene))
   body += drawn.map(d => d.under).join('')
-  body += trail(recent, now, c, isStill, shift)
+  body += trail(recent, now, c, isStill, shift, pointAt)
 
   /** Where a subagent's flight leaves from: its own point on its ring while it circles the agents station.
    * An agent the drawing gives no seat to, and one whose loop is over, leave from the station itself. */
@@ -180,7 +188,7 @@ export function drawMap(board: Board, now: number, setup: Setup): string {
   }
   /** The two ends of an entry's spoke: where it starts (the core or the subagent's orbit) and its own station. */
   const ends = (e: Entry): [Point, Point] => {
-    const p = place(indexOf(e.station), shift)
+    const p = pointAt(indexOf(e.station))
     const start = e.from === 'agents' ? agentFrom(e) : core
     return [edge(start, p, e.from === 'agents' ? PLANET + 2 : HUB), edge(p, start, NODE)]
   }
@@ -213,7 +221,7 @@ export function drawMap(board: Board, now: number, setup: Setup): string {
     if (e.from === 'inbound') {
       body += pulse(b, a, color, age, 3.8, true, pulseMs) + ripple(core, HUB - 2, color, age, rippleMs, pulseMs)
     } else {
-      body += pulse(a, b, color, age, 3.8, false, pulseMs) + ripple(place(indexOf(e.station), shift), NODE, color, age, rippleMs, pulseMs)
+      body += pulse(a, b, color, age, 3.8, false, pulseMs) + ripple(pointAt(indexOf(e.station)), NODE, color, age, rippleMs, pulseMs)
     }
   }
   for (const e of returns) {
@@ -287,10 +295,6 @@ export function drawMap(board: Board, now: number, setup: Setup): string {
 
   body += drawn.map(d => d.over).join('')
 
-  // A name longer than three letters shrinks to stay inside the circle.
-  const coreName = board.model === undefined ? setup.core : modelFamily(board.model)
-  const coreSize = Math.min(21, 77 / (0.75 * coreName.length))
-
   // The core breathes only while work is on — a call running or the loop thinking — and rests
   // still when the turn is over, so a quiet map is quiet to the eye as well.
   const active = anyRunning || thinking
@@ -329,15 +333,21 @@ export function drawMap(board: Board, now: number, setup: Setup): string {
 
   const switchAge = board.switchedAt === undefined ? Infinity : now - board.switchedAt
   const isSwitching = switchAge >= 0 && switchAge < SWITCH_MS
-  // The core names the family of the model at work; before the first request it is the core the person set.
-  body += `<text x="${CX}" y="${CY + (board.model === undefined ? 6 : 1)}" text-anchor="middle" ${FONT} font-size="${n1(coreSize)}" letter-spacing="${n1(coreSize * 0.147)}" fill="${c.bone}">${escapeXml(coreName)}</text>`
-  if (board.model !== undefined) {
-    body += `<text x="${CX}" y="${n1(CY + 21)}" text-anchor="middle" ${FONT} font-size="11" fill="${isSwitching ? c.hot : c.ash}">${escapeXml(shortModel(board.model))}</text>`
+  const modelName = board.model?.trim() || undefined
+  const coreName = modelName === undefined ? setup.core : modelFamily(modelName)
+  if (coreName === undefined) {
+    body += `<path class="core-icon" aria-hidden="true" transform="translate(${CX} ${CY}) scale(1.65)" d="${BRAIN_ICON}" fill="none" stroke="${c.bone}" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>`
+  } else {
+    const coreSize = Math.min(21, 77 / (0.75 * coreName.length))
+    body += `<text x="${CX}" y="${CY + (modelName === undefined ? 6 : 1)}" text-anchor="middle" ${FONT} font-size="${n1(coreSize)}" letter-spacing="${n1(coreSize * 0.147)}" fill="${c.bone}">${escapeXml(coreName)}</text>`
+  }
+  if (modelName !== undefined) {
+    body += `<text x="${CX}" y="${n1(CY + 21)}" text-anchor="middle" ${FONT} font-size="11" fill="${isSwitching ? c.hot : c.ash}">${escapeXml(shortModel(modelName))}</text>`
   }
 
   // A changed model rings at the core and at its station for a few seconds.
   if (isSwitching && !isStill) {
-    const model = place(indexOf('model'), shift)
+    const model = pointAt(indexOf('model'))
     const laps = Math.ceil((SWITCH_MS - switchAge) / 1600)
     for (const [p, r] of [[core, CORE], [model, NODE]] as const) {
       const ringing = `begin="${clock(-(switchAge % 1600))}" dur="1.6s" repeatCount="${laps}" fill="freeze"`

@@ -60,8 +60,7 @@ Everything else follows.
      for none. Must not throw;
    - `install(hookPath)`: the files the host reads, as data. `{ path, text }` for a manifest,
      `{ path, hook: true }` for the built bundle;
-   - `setupDefaults`: what the map should call this agent, and which memory servers it brings,
-     without a config file.
+   - `setupDefaults`: which memory servers the host brings without a config file.
 2. **`app/adapters/<host-id>/hook.ts`** — `runHook(yourAdapter)`. The shared runtime reads stdin,
    writes the adapter's answer before it writes the line, always exits `0`, and appends one line.
 3. **`app/adapters/<host-id>/fixtures/*.json`** — one payload per lifecycle moment, plus the edge

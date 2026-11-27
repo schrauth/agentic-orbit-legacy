@@ -27,9 +27,10 @@ Today the whole pipeline assumes exactly one live session per workspace:
   session id — the proxy cannot know it — and [withContext](../../app/board.ts) keeps
   one `Board.context`, so two sessions overwrite each other's context ring.
 - **No session end exists.** [HOOK_EVENTS](../../app/hookManifest.ts) lists seven events;
-  none says a session is gone. Host restart already wipes state
-  ([watchEvents](../../app/hookWatcher.ts) starts at the file's end), so "forever" is
-  bounded by host uptime in practice.
+  none says a session is gone. A host restart used to wipe state; since
+  [ADR-016](../ADR.md#adr-016-the-host-replays-the-current-session-before-tailing) it
+  replays the current session from its last `sessionStart`, so "forever" is bounded by
+  the events file's lifetime, not by host uptime.
 - **What is already built and reusable.** The shared translation
   ([eventApplier](../../app/eventApplier.ts)) and reducer
   ([board.ts](../../app/board.ts)) stay session-agnostic — demuxing happens *around*
@@ -90,7 +91,9 @@ its own.
    live; it claims "quiet since HH:MM". Constants in code: 30 minutes of quiet demote a
    glyph into the "+N older" chip, the dock keeps at most 8 sessions, eviction is
    quietest-first, and never touches a session with running entries or the focused
-   one. The × dismisses host-side. Host restart wipes, as it already does.
+   one. The × dismisses host-side. A host restart replays the current session
+   ([ADR-016](../ADR.md#adr-016-the-host-replays-the-current-session-before-tailing));
+   the demux still applies to what the file holds.
 8. **Honest attribution.** A `modelStep` is attributed only when exactly one session
    has an open turn (opened by `userPromptSubmitted` without agentId, closed by
    `agentStop` without one); otherwise it lands in the implicit bucket. When more than

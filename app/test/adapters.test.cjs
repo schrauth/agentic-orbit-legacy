@@ -170,7 +170,6 @@ test('a different host needs a folder, not a new suite: the same check accepts i
     },
     response: () => undefined,
     install: hookPath => [{ path: hookPath, hook: true }],
-    setupDefaults: { coreName: 'XIDE' },
   }
   const xideFixtures = [
     { name: 'begin', event: 'preToolUse', payload: { operation: 'edit', operationId: 'o1', target: '/home/u/project/src/a.ts' }, expect: { event: 'preToolUse', tool: 'edit', callId: 'o1', fileTail: 'src/a.ts', error: false } },

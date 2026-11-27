@@ -1,19 +1,21 @@
 // The live page: it holds nothing but the drawing. The board arrives whole from the host over the
-// event stream, and every frame renders it. The side menu tunes the looks here on the page —
+// event stream, and the frame loop draws it as needed. The side menu tunes the looks here on the page —
 // they override what the host's setup says.
+import { drawMap, isAgentVisible, MAP_WIDTH } from '../hooks/draw'
 import { setupFrom, type Setup } from '../hooks/setup'
 import { LANGUAGES } from '../hooks/text'
 import { projectView } from '../hooks/view'
-import type { ViewProjection } from '../types'
-import { renderView } from './render'
+import { createAgentsMotion } from './agentsMotion'
+import { renderMap, renderView } from './render'
 
 /** How often the map is redrawn while it runs. */
 const REDRAW_MS = 1000
 
-const state: { setup?: Setup; board?: Parameters<typeof projectView>[0]; clock: number } = {
-  clock: 0,
-}
+const state: { setup?: Setup; board?: Parameters<typeof projectView>[0] } = {}
+const agentsMotion = createAgentsMotion()
 let lastDrawn = -1
+let lastMapPosition: number | undefined
+let mapAlt = ''
 
 /** The setup as the host sent it, and the parts the person retuned on this page — the page's
  *  choices win until the person makes another, whatever setup a reconnect brings. */
@@ -133,7 +135,7 @@ function applySetup(): void {
   state.setup = setupFrom({ ...rawSetup, ...overrides })
   document.documentElement.dataset.theme = state.setup.theme
   syncHeader()
-  render(true)
+  render(Date.now(), true)
 }
 
 /** The menu says what is in force: the setup's own values, defaults included, so no field is blank. */
@@ -158,14 +160,23 @@ function takeSetup(raw: unknown): void {
   applySetup()
 }
 
-function render(force: boolean): void {
-  if (!force && state.clock - lastDrawn < REDRAW_MS && lastDrawn >= 0) return
-  lastDrawn = state.clock
-  if (state.board === undefined || state.setup === undefined) return
-  // No controls of its own: the page draws no buttons and the map scales with the window, so the
-  // renderer is asked for the map and the rows alone.
-  const view: ViewProjection = projectView(state.board, Date.now(), state.setup)
-  renderView(view)
+function render(now: number, force = false): void {
+  const { board, setup } = state
+  if (board === undefined || setup === undefined) return
+  // Time alone can change the target after a planet's fade. Keep event ages on the wall clock,
+  // but use monotonic time for the glide itself.
+  const outside = board.agents?.some(agent => isAgentVisible(agent, now)) ?? false
+  const position = agentsMotion(outside, setup.motion === 'reduced', performance.now())
+  if (force || lastDrawn < 0 || now - lastDrawn >= REDRAW_MS) {
+    lastDrawn = now
+    const view = projectView(board, now, setup, { agentsPosition: position })
+    mapAlt = view.alt
+    renderView(view)
+  } else if (position !== lastMapPosition) {
+    // Extra frames replace only the SVG, leaving the feed and its controls alone.
+    renderMap({ svg: drawMap(board, now, setup, position), alt: mapAlt, mapWidth: MAP_WIDTH })
+  } else return
+  lastMapPosition = position
   // The shared renderer caps the map at the width it was drawn at; on this page the stage can be
   // wider than that, and a vector scales up without losing a thing. The cap comes off here,
   // every frame, because the renderer puts it back every frame.
@@ -231,8 +242,7 @@ stream.onerror = () => markConnection(false)
 }
 
 function frame(): void {
-  state.clock = Date.now()
-  render(false)
+  render(Date.now())
   requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)

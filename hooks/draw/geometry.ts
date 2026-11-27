@@ -15,7 +15,7 @@ export const CX = 450
 export const CY = 412
 const RX = 248
 const RY = 237
-/** The agents station sits far out beyond the ring, so the wide orbits of its planets never touch its neighbours. */
+/** The agents station's outside position, where its wide orbits have room. */
 const AGENT_RX = 322
 const AGENT_RY = 324
 /** A station's tile: the circle every kind of work lights up on. */
@@ -39,13 +39,17 @@ export const OUTER_SLOTS = 8
 export const HUB = CORE + 8
 /** One lap of a planet around the agents station: the innermost ring is the slowest, each one a little faster;
  * the outer ring, farthest out, takes the longest of all. */
-export const orbitLap = (ring: number): number => (ring >= INNER_SEATS ? 42_000 : 34_000 - ring * 3_500)
+export const orbitLap = (ring: number): number => (ring >= INNER_SEATS ? 42_000 : 34_000 - ring * 3_500) * 1.2
 
 export type Point = { x: number; y: number }
 /** The angle of place `i` on a ring turned `shift` places. */
 const turn = (i: number, shift: number): number => ((i + shift) * 2 * Math.PI) / STATIONS.length
 const at = (a: number, f = 1, own?: { rx: number; ry: number }): Point => ({ x: CX + (own?.rx ?? RX) * f * Math.sin(a), y: CY - (own?.ry ?? RY) * f * Math.cos(a) })
-export const place = (i: number, shift: number): Point => at(turn(i, shift), 1, STATIONS[i]?.id === 'agents' ? { rx: AGENT_RX, ry: AGENT_RY } : undefined)
+/** Agents alone can move from the normal ring (0) to the outside ring (1). */
+export const place = (i: number, shift: number, agentsPosition: number): Point =>
+  at(turn(i, shift), 1, STATIONS[i]?.id === 'agents'
+    ? { rx: RX + (AGENT_RX - RX) * agentsPosition, ry: RY + (AGENT_RY - RY) * agentsPosition }
+    : undefined)
 export const indexOf = (id: StationId): number => STATIONS.findIndex(s => s.id === id)
 
 export const n1 = (v: number): string => (Math.round(v * 10) / 10).toString()
@@ -76,12 +80,12 @@ export const orbitDot = (ring: number, base: Point, angle: number): Point => ({ 
 const BEND = [0.5, 0.5, 0.4, 0.45, 0.55, 0.75]
 
 /** The way from one station to another: a curve through the room between the core and the ring. */
-export function leg(i: number, j: number, shift: number): { path: string; end: Point } {
+export function leg(i: number, j: number, shift: number, pointAt: (i: number) => Point): { path: string; end: Point } {
   const n = STATIONS.length
   let steps = (((j - i) % n) + n) % n
   if (steps > n / 2) steps -= n
   const bend = at(turn(i + steps / 2, shift), BEND[Math.abs(steps)] ?? 0.5)
-  const a = edge(place(i, shift), bend, NODE + 4)
-  const b = edge(place(j, shift), bend, NODE + 4)
+  const a = edge(pointAt(i), bend, NODE + 4)
+  const b = edge(pointAt(j), bend, NODE + 4)
   return { path: `M${n1(a.x)} ${n1(a.y)}Q${n1(bend.x)} ${n1(bend.y)} ${n1(b.x)} ${n1(b.y)}`, end: b }
 }

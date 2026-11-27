@@ -71,7 +71,7 @@ A memory call flies as a **solid pulse** in a colour of its own, and the plain n
 
 ### The context window
 
-The ring around the centre fills as the session goes, with the percentage above the name. It turns amber at 70% and red at 90%. It needs the loopback proxy; see [How it sees Copilot work](#how-it-sees-copilot-work).
+The ring around the centre fills as the session goes, with the percentage above the model name or brain icon. It turns amber at 70% and red at 90%. It needs the loopback proxy; see [How it sees Copilot work](#how-it-sees-copilot-work).
 
 ### A change of model
 
@@ -79,7 +79,9 @@ The centre and the **Model** station ring for a few seconds, and the feed gets a
 
 ### Subagents
 
-Each active subagent circles the **Agents** station, far out beyond the station ring, as a small planet on its own orbit; its calls start there. The first four take the four inner rings, one each; later subagents share one wide outer ring. A planet keeps its ring, place and colour while it is on the map, and its seat opens only after it has fully faded. Every planet has its own hue; above six agents, the hues repeat. The legend names each colour with the subagent's short description. A finished subagent keeps circling for a minute before it fades.
+The **Agents** station sits on the main station ring when no planet is visible. When the first planet appears, the station glides outward to make room. It glides back only after the last planet has fully faded. Each glide takes about two seconds; with reduced motion, the station switches positions immediately.
+
+Each active subagent circles **Agents** as a small planet on its own orbit; its calls start there. The first four take the four inner rings, one each; later subagents share one wide outer ring. A lap takes about 28 to 50 seconds, depending on the ring. A planet keeps its ring, place and colour while it is on the map, and its seat opens only after it has fully faded. Every planet has its own hue; above six agents, the hues repeat. The legend names each colour with the subagent's short description. A finished subagent keeps circling for a minute before it fades.
 
 ### The answer
 
@@ -96,7 +98,7 @@ Under the map are the current activity line and the last rows:
 | `✕` | failed or blocked |
 | `◆` | a change of model |
 
-Finished calls that follow one another at one station fold into one row, marked `+2` for the two it also stands for. While the model thinks — the person's message open, no call running, the centre breathing — the line says so; an open call or the finished turn takes the words back. The map has no zoom or fold controls: it scales with the window, and the looks menu at the top bar tunes the rest.
+Finished calls that follow one another at one station fold into one row, marked `+2` for the two it also stands for. The line names an open call first; when no call is open but a subagent is still working between its calls, it names that subagent as `Agents: <name>`, with the other active subagents counted. While the model thinks — the person's message open, no call running, no subagent at work, the centre breathing — the line says so; an open call or the finished turn takes the words back, and a new message or the turn's end closes any subagent seat still open. The map has no zoom or fold controls: it scales with the window, and the looks menu at the top bar tunes the rest.
 
 ## How it sees Copilot work
 
@@ -116,7 +118,7 @@ If you write such a guard, keep it safe: deny only on an explicit rule match, an
 
 ### The loopback proxy
 
-The proxy is optional and supplies the context-window ring. Point your custom model's base URL at `http://127.0.0.1:8317/v1` (see [Setup](#setup)). It forwards every request to your on-prem LLM unchanged — streamed, unbuffered — while reading token usage from the stream and appending a `modelStep` line to the shared events file. The map shows those model steps.
+The proxy is optional and supplies the context-window ring. See [Start the map and loopback proxy together](./app.md#start-the-map-and-loopback-proxy-together) for the command and the base URL to set in your model client. The proxy forwards requests to your configured model endpoint and appends a `modelStep` line to the shared events file for each measured chat request. The map shows those steps and uses the prompt-token counts for the ring.
 
 ### Other agent hosts
 
@@ -128,7 +130,7 @@ The app reads its setup from a JSON file passed with `--config` (see [Installati
 
 | Key | Default | Meaning |
 | --- | --- | --- |
-| `coreName` | `CORE`, or the agent's name (`COPILOT`) | What the circle in the middle of the map says, up to ten characters; once a model answers, its family stands there instead |
+| `coreName` | Brain icon | Optional label of up to ten characters in place of the brain icon. A known model name takes precedence over both. |
 | `contextWindowLimit` | `128000` | Tokens the ring is full at |
 | `layout` | `you-top` | `you-top` / `you-bottom` |
 | `language` | `en` | `en`, `ru`, `es`, `fr`, `de`, `it` or `pt` |
@@ -143,7 +145,7 @@ The app reads its setup from a JSON file passed with `--config` (see [Installati
 | `memoryPaths` | `[]` | Path fragments: a file path holding one reads as Memory |
 | `memoryLabels` | `[]` | MCP tool relabelings as `tool=name`, e.g. `search=wiki` |
 
-The proxy has no config key: it is started with `--proxy <baseUrl>` and `--proxy-port` (default `8317`); the events file's place is a CLI flag (`--events-file`) or derived from the `--workspace` path.
+The proxy has no config key: it is started with `--proxy <baseUrl>`. Use `--proxy-port` only to override the default port `8317`. The events file's place is a CLI flag (`--events-file`) or derived from the `--workspace` path.
 
 ## Privacy
 
