@@ -13,7 +13,7 @@ Agentic Orbit shows Copilot activity as a live map in a browser app on your mach
 | **Shell** | every other shell command |
 | **Network** | web fetch/search, MCP servers, and network shell commands: `curl`, `gh`, `ssh`, `rsync`, `git push`, `npm install`, `docker pull` and the like — also inside `$(…)` |
 | **Browser** | browser tools — none of Copilot's yet, so it waits |
-| **Agents** | subagents; their calls start at the station marked by an orbit with two satellites |
+| **Agents** | subagents; their calls start here |
 | **Skills** | a skill the model runs, named in the row |
 | **Hooks** | a producer reports a deliberate refusal (`status: "blocked"`); the row names the tool |
 
