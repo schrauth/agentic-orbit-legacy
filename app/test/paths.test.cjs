@@ -440,6 +440,8 @@ test('routeOf keeps the stops in order and counts a revisited station once', () 
   // Subagent rows and the model are not stations of the route.
   const agents = [{ station: 'files', from: 'agents', startedAt: 50, status: 'ok', endedAt: 50, label: 'x' }, entry('model', 80), entry('edit', 300)]
   assert.deepEqual(routeOf(agents).map(s => s.station), ['edit'])
+  // A subagent row on its own adds no stop at all.
+  assert.deepEqual(routeOf([agents[0]]), [])
   // The window keeps only the last few stops.
   const long = Array.from({ length: 12 }, (_, i) => entry('files', i * 100))
   assert.ok(routeOf(long).length <= 7)

@@ -51,7 +51,7 @@ A thin line joins the last few stations the main loop went through, in order, an
 
 ### Worn spokes
 
-A spoke grows thicker and brighter the more its station is used, so at the end of a session the map shows where the work went.
+A spoke grows thicker and brighter the more its station is used, so at the end of a session the map shows where the work went. The core's spokes count the main loop's calls; the **Agents** panel's spokes count every subagent's calls together, so a subagent's work wears the panel's line rather than the core's. A station's total is the sum of the two.
 
 ### How long a call runs
 

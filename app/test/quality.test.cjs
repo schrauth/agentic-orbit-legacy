@@ -77,6 +77,9 @@ test('Fraunhofer light theme selects its palette and keeps custom color override
 test('board transitions preserve call counts, errors, and turn completion', () => {
   let board = transitionBoard(emptyBoard(), { type: 'prompt', label: 'new message' }, 1000).board
   const started = transitionBoard(board, { type: 'entryStarted', start: { station: 'files', label: 'README.md' } }, 1100)
+  // A main-loop call counts at its station, but adds nothing to the crew's share.
+  assert.equal(started.board.counts.files, 1)
+  assert.equal(started.board.agentCounts?.files, undefined)
   board = transitionBoard(started.board, { type: 'entryFinished', id: started.id, status: 'err' }, 1300).board
   board = transitionBoard(board, { type: 'turnFinished', label: 'answer ready', status: 'ok', mark: 'done' }, 2000).board
 
@@ -84,6 +87,17 @@ test('board transitions preserve call counts, errors, and turn completion', () =
   assert.equal(board.faults?.files, 1)
   assert.equal(board.entries.find(entry => entry.id === started.id)?.status, 'err')
   assert.equal(board.entries.at(-1)?.mark, 'done')
+
+  // A subagent's call adds to the station's total and to the crew's share alike.
+  const crew = transitionBoard(board, { type: 'entryStarted', start: { station: 'files', label: 'plan.md', from: 'agents', agentId: 'a1' } }, 2100).board
+  assert.equal(crew.counts.files, 2)
+  assert.equal(crew.agentCounts?.files, 1)
+
+  // A session reset — the reset transition or a fresh board — clears both counts.
+  const reset = transitionBoard(crew, { type: 'reset' }, 3000).board
+  assert.deepEqual(reset.counts, {})
+  assert.deepEqual(reset.agentCounts, {})
+  assert.deepEqual(emptyBoard().agentCounts, {})
 })
 
 test('a failure transition records the status it is given, and err without one', () => {
@@ -123,7 +137,8 @@ test('Agents uses one center for the tile, orbits, spokes, effects and route in 
   })
   const now = 1000
   const board = {
-    counts: {},
+    counts: { files: 1 },
+    agentCounts: { files: 1 },
     agents: [{ id: 'crew', name: 'Research' }],
     entries: [
       entry('shell', now - 850),
@@ -159,6 +174,15 @@ test('Agents uses one center for the tile, orbits, spokes, effects and route in 
     const lines = [...svg.matchAll(/<line x1="([^"]+)" y1="([^"]+)" x2="([^"]+)" y2="([^"]+)" ([^>]+)>/g)]
     const spoke = lines[7]
     near(spoke[3], spoke[4], middle, 27, 'Agents spoke')
+    // The crew's calls wear one collective spoke from the Agents panel, summed over all subagents;
+    // the core's Files spoke keeps the main loop's share, so it stays at its base width.
+    const filesCenter = stationCenter(resting, 'Files')
+    const collective = lines.find(line =>
+      line[5].includes('stroke-width="1.4"') && Math.abs(Math.hypot(Number(line[1]) - middle[0], Number(line[2]) - middle[1]) - 31) < 0.2,
+    )
+    assert.ok(collective, 'the crew wears one collective spoke from the Agents panel')
+    near(collective[3], collective[4], filesCenter, 27, 'collective spoke lands on Files')
+    assert.equal(lines[3][5].includes('stroke-width="1"'), true, 'the core Files spoke keeps only the main loop\'s share')
     const beam = lines.find(line => line[5].includes('stroke-width="1.4"') && line[1] === spoke[1] && line[2] === spoke[2])
     assert.ok(beam, 'core beam shares the spoke start')
     near(beam[3], beam[4], middle, 27, 'core beam lands on Agents')

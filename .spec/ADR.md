@@ -191,3 +191,23 @@ keep entry ages and the trail honest across the restart. Closing seats at the
 turn boundary keeps the new now-line truthful when a subagent is interrupted.
 
 See [the replay and now-line plan](plans/host-replay-nowline-plan.md) and D-026.
+
+### ADR-017: Subagent work wears the Agents panel's spokes, aggregated
+
+**Status:** Accepted
+
+**Decision:** The board keeps `agentCounts`, the subagents' calls per station
+aggregated over all agents. The core's spokes wear from the main loop's share
+(`counts - agentCounts`); the Agents panel gets one collective spoke per station,
+worn by `agentCounts`. `counts` stays the station's total, the station's own
+reactions stay total, and the route remains the main loop's.
+
+**Rationale:** The Agents panel represents the whole crew, so a spoke per agent
+would clutter the map and need a per-agent history the board does not keep. One
+collective set keeps the radial grammar symmetric: the core and the Agents panel
+are the two origins, the stations the destinations. Aggregating at the station
+level adds no identity beyond the anonymous agent ids already in the events file,
+and it keeps the existing station-level wear meaningful as the sum of both
+origins.
+
+See [the aggregation plan](plans/agents-spoke-aggregation-plan.md) and D-027.

@@ -54,3 +54,9 @@ IDs are never reused; newest entries go last.
   prompt and at the turn's end. See
   [ADR-016](ADR.md#adr-016-the-host-replays-the-current-session-before-tailing) and the
   [replay and now-line plan](plans/host-replay-nowline-plan.md).
+- **D-027 (2026-11-27):** Subagent calls wear one collective set of spokes from the
+  Agents panel to the stations, aggregated in `agentCounts`; the core's spokes keep the
+  main loop's calls, and `counts` stays the station total. No per-agent spokes; the route
+  stays the main loop's. See
+  [ADR-017](ADR.md#adr-017-subagent-work-wears-the-agents-panels-spokes-aggregated) and the
+  [aggregation plan](plans/agents-spoke-aggregation-plan.md).

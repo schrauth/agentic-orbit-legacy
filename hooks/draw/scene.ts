@@ -160,11 +160,27 @@ export function drawMap(board: Board, now: number, setup: Setup, agentsPosition?
 
   // Spokes first, then whatever flies along them, then the nodes on top.
   // A spoke wears in with use: by the end of a session the map shows where the work went.
+  // The core's spokes carry the main loop's share only: the crew's calls wear the Agents panel's spokes below.
   STATIONS.forEach((s, i) => {
     const p = pointAt(i)
     const a = edge(core, p, HUB)
     const b = edge(p, core, NODE)
-    const worn = Math.min(1, Math.log2(1 + (board.counts[s.id] ?? 0)) / 7)
+    const worn = Math.min(1, Math.log2(1 + Math.max(0, (board.counts[s.id] ?? 0) - (board.agentCounts?.[s.id] ?? 0))) / 7)
+    const line = `<line x1="${n1(a.x)}" y1="${n1(a.y)}" x2="${n1(b.x)}" y2="${n1(b.y)}" stroke-width="${n1(1 + 2.6 * worn)}" stroke-linecap="round"`
+    body += `${line} stroke="${c.spoke}"/>`
+    if (worn > 0) body += `${line} stroke="${s.id === 'memory' ? c.mem : c.accent}" opacity="${n1(worn * 0.55)}"/>`
+  })
+
+  // The crew's share: one collective spoke from the Agents panel to each station a subagent called,
+  // summed over every agent. A subagent's flight still leaves from its own planet; only the static line is collective.
+  STATIONS.forEach((s, i) => {
+    const count = board.agentCounts?.[s.id] ?? 0
+    // The agents station's own count would be a self-loop, and a station no subagent called wears nothing.
+    if (count <= 0 || s.id === 'agents') return
+    const p = pointAt(i)
+    const a = edge(agentsAt, p, NODE + 4)
+    const b = edge(p, agentsAt, NODE)
+    const worn = Math.min(1, Math.log2(1 + count) / 7)
     const line = `<line x1="${n1(a.x)}" y1="${n1(a.y)}" x2="${n1(b.x)}" y2="${n1(b.y)}" stroke-width="${n1(1 + 2.6 * worn)}" stroke-linecap="round"`
     body += `${line} stroke="${c.spoke}"/>`
     if (worn > 0) body += `${line} stroke="${s.id === 'memory' ? c.mem : c.accent}" opacity="${n1(worn * 0.55)}"/>`
