@@ -60,3 +60,8 @@ IDs are never reused; newest entries go last.
   stays the main loop's. See
   [ADR-017](ADR.md#adr-017-subagent-work-wears-the-agents-panels-spokes-aggregated) and the
   [aggregation plan](plans/agents-spoke-aggregation-plan.md).
+- **D-028 (2026-11-27):** Wear belongs to the destination: one radial spoke per station
+  from the core, as thick as the station's total `counts`; no per-origin wear counter and
+  no static edge from the Agents station to a station. This reverses D-027. See
+  [ADR-018](ADR.md#adr-018-wear-belongs-to-the-destination-the-map-has-one-origin) and the
+  [revert plan](plans/agents-spoke-revert-plan.md).

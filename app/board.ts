@@ -32,7 +32,7 @@ const isFault = (status: Status): boolean => status === 'err' || status === 'blo
 const oneMore = (faults: Board['faults'], station: StationId): Board['faults'] => ({ ...faults, [station]: (faults?.[station] ?? 0) + 1 })
 
 export function emptyBoard(): Board {
-  return { entries: [], counts: {}, agentCounts: {} }
+  return { entries: [], counts: {} }
 }
 
 /** One action starts: its row opens, its station counts one more unless it is only a second view of one. */
@@ -53,11 +53,6 @@ export function begin(board: Board, start: BeginOptions, now: number): { board: 
     ...start.patch,
     entries: kept([...board.entries, entry]),
     counts: start.uncounted ? board.counts : { ...board.counts, [entry.station]: (board.counts[entry.station] ?? 0) + 1 },
-    // The crew's share of the wear: a counted subagent call adds to its station's `agentCounts` as well,
-    // while `counts` keeps the station's total. A main-loop call touches only the total.
-    ...(!start.uncounted && entry.from === 'agents'
-      ? { agentCounts: { ...(board.agentCounts ?? {}), [entry.station]: (board.agentCounts?.[entry.station] ?? 0) + 1 } }
-      : {}),
     // A subagent's own calls start from the agents station; the agent itself circles there while it works.
     // A seat that is still held keeps its place, so a subagent that starts again never gets a second seat;
     // the call that launched it tells its name, which later calls leave as it is. One back from its fade,

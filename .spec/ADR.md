@@ -194,20 +194,25 @@ See [the replay and now-line plan](plans/host-replay-nowline-plan.md) and D-026.
 
 ### ADR-017: Subagent work wears the Agents panel's spokes, aggregated
 
-**Status:** Accepted
+**Status:** Superseded by ADR-018
 
-**Decision:** The board keeps `agentCounts`, the subagents' calls per station
-aggregated over all agents. The core's spokes wear from the main loop's share
-(`counts - agentCounts`); the Agents panel gets one collective spoke per station,
-worn by `agentCounts`. `counts` stays the station's total, the station's own
-reactions stay total, and the route remains the main loop's.
+### ADR-018: Wear belongs to the destination; the map has one origin
 
-**Rationale:** The Agents panel represents the whole crew, so a spoke per agent
-would clutter the map and need a per-agent history the board does not keep. One
-collective set keeps the radial grammar symmetric: the core and the Agents panel
-are the two origins, the stations the destinations. Aggregating at the station
-level adds no identity beyond the anonymous agent ids already in the events file,
-and it keeps the existing station-level wear meaningful as the sum of both
-origins.
+**Status:** Accepted; supersedes ADR-017
 
-See [the aggregation plan](plans/agents-spoke-aggregation-plan.md) and D-027.
+**Decision:** A station's wear is one radial spoke from the core, as thick as the
+station's total call count (`counts`), whatever the origin. The board keeps no
+per-origin wear counter. The Agents station carries its planets, their orbits,
+their names and its own count, but no static edge to another station. The only
+static line between two stations stays the route, bent by `leg()` and fading
+after its hold.
+
+**Rationale:** Geometry encodes the kind of connection, not who caused it. The
+Agents station sits on the ring, so a line from it to another station is a chord,
+not a spoke: it was the only straight station-to-station segment in the drawing,
+and it contradicted the station's own label, which counts every call. It also
+outlived the subagent that caused it, so an idle Agents station kept a permanent
+edge. Who did the work is the flight from the planet; where the work went is the
+spoke.
+
+See [the revert plan](plans/agents-spoke-revert-plan.md) and D-028.

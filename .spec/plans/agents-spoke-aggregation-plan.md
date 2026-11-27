@@ -1,6 +1,6 @@
 # The Agents panel wears the subagents' spokes
 
-**Status:** Ready for implementation
+**Status:** Reversed by ADR-018 · [revert plan](agents-spoke-revert-plan.md)
 **Decision:** [ADR-017](../ADR.md#adr-017-subagent-work-wears-the-agents-panels-spokes-aggregated) ·
 [D-027](../DECISION_LOG.md)
 **Scope:** `types/index.d.ts`, `app/board.ts`, `hooks/draw/scene.ts`, tests, `docs/usage.md`.

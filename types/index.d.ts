@@ -53,8 +53,6 @@ export type Board = {
   entries: Entry[]
   /** The station's total calls: the main loop's and every subagent's together. */
   counts: Partial<Record<StationId, number>>
-  /** The subagents' calls per station, summed over all agents. `counts` stays the total, so `counts >= agentCounts`. */
-  agentCounts?: Partial<Record<StationId, number>>
   model?: string
   step?: number
   /** Errors and refusals per station since the person's last message. */
