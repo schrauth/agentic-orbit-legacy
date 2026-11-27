@@ -190,7 +190,7 @@ and without reading anything beyond the names-only events file. Event timestamps
 keep entry ages and the trail honest across the restart. Closing seats at the
 turn boundary keeps the new now-line truthful when a subagent is interrupted.
 
-See [the replay and now-line plan](plans/host-replay-nowline-plan.md) and D-026.
+See D-026.
 
 ### ADR-017: Subagent work wears the Agents panel's spokes, aggregated
 
@@ -215,4 +215,4 @@ outlived the subagent that caused it, so an idle Agents station kept a permanent
 edge. Who did the work is the flight from the planet; where the work went is the
 spoke.
 
-See [the revert plan](plans/agents-spoke-revert-plan.md) and D-028.
+See D-028.

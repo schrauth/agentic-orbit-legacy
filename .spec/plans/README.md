@@ -28,3 +28,10 @@ lifetime.
    task carries **Problem**, **Affected files**, **Target state**,
    **Verification** — as a `- [ ]` checkbox.
 4. Guard-rails for the implementer.
+
+## Lifecycle
+
+A plan is finished when its last task is verified and its decisions live in
+`../ADR.md` and `../DECISION_LOG.md`. Delete it in the same change that closes
+its last task: the registers keep the decision, and no register links to a
+removed plan.
