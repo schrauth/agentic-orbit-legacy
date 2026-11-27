@@ -86,6 +86,6 @@ export type Adapter = {
   response(event: string, line: HookEvent | undefined): string | undefined
   /** The host's own files: its hook manifest and the hook script at `hookPath`. */
   install?(hookPath: string): InstalledFile[]
-  /** What the map should call this agent without a config file. */
-  setupDefaults?: { coreName?: string; memoryServers?: readonly string[] }
+  /** Which memory servers this host brings without a config file. */
+  setupDefaults?: { memoryServers?: readonly string[] }
 }

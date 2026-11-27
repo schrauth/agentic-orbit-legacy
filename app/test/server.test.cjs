@@ -349,7 +349,8 @@ test('the CLI door: wrong feet are refused with a message, a config typo is not 
     assert.match(setupFrame, /^event: setup\n/)
     const setup = JSON.parse(/^data: (.+)$/m.exec(setupFrame)[1])
     assert.equal(setup.theme, 'fraunhofer')
-    assert.equal(setup.coreName, 'COPILOT', 'the agent brings the name in the middle; no config key was set')
+    assert.equal(setup.coreName, undefined, 'no core label was configured')
+    assert.deepEqual(setup.memoryServers, ['memory'])
     await new Promise((resolve, reject) => {
       http.get(`http://127.0.0.1:${port}/`, res => {
         assert.equal(res.statusCode, 200)

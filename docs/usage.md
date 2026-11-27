@@ -13,7 +13,7 @@ Agentic Orbit shows Copilot activity as a live map in a browser app on your mach
 | **Shell** | every other shell command |
 | **Network** | web fetch/search, MCP servers, and network shell commands: `curl`, `gh`, `ssh`, `rsync`, `git push`, `npm install`, `docker pull` and the like — also inside `$(…)` |
 | **Browser** | browser tools — none of Copilot's yet, so it waits |
-| **Agents** | subagents; their calls start here |
+| **Agents** | subagents; their calls start at the station marked by an orbit with two satellites |
 | **Skills** | a skill the model runs, named in the row |
 | **Hooks** | a producer reports a deliberate refusal (`status: "blocked"`); the row names the tool |
 
@@ -71,7 +71,7 @@ A memory call flies as a **solid pulse** in a colour of its own, and the plain n
 
 ### The context window
 
-The ring around the centre fills as the session goes, with the percentage above the name. It turns amber at 70% and red at 90%. With Copilot, the ring gets token counts when a custom model endpoint is used through the [loopback proxy](#the-loopback-proxy).
+The ring around the centre fills as the session goes, with the percentage above the model name or brain icon. It turns amber at 70% and red at 90%. With Copilot, the ring gets token counts when a custom model endpoint is used through the [loopback proxy](#the-loopback-proxy).
 
 ### A change of model
 
@@ -79,7 +79,9 @@ The centre and the **Model** station ring for a few seconds, and the feed gets a
 
 ### Subagents
 
-Each active subagent circles the **Agents** station, far out beyond the station ring, as a small planet on its own orbit; its calls start there. The first four take the four inner rings, one each; later subagents share one wide outer ring. A planet keeps its ring, place and colour while it is on the map, and its seat opens only after it has fully faded. Every planet has its own hue; above six agents, the hues repeat. The legend names each colour with the subagent's short description. A finished subagent keeps circling for a minute before it fades.
+The **Agents** station sits on the main station ring when no planet is visible. When the first planet appears, the station glides outward to make room. It glides back only after the last planet has fully faded. Each glide takes about two seconds; with reduced motion, the station switches positions immediately.
+
+Each active subagent circles **Agents** as a small planet on its own orbit; its calls start there. The first four take the four inner rings, one each; later subagents share one wide outer ring. A lap takes about 28 to 50 seconds, depending on the ring. A planet keeps its ring, place and colour while it is on the map, and its seat opens only after it has fully faded. Every planet has its own hue; above six agents, the hues repeat. The legend names each colour with the subagent's short description. A finished subagent keeps circling for a minute before it fades.
 
 ### The answer
 
@@ -128,7 +130,7 @@ The app reads its setup from a JSON file passed with `--config` (see [Installati
 
 | Key | Default | Meaning |
 | --- | --- | --- |
-| `coreName` | `CORE`, or the agent's name (`COPILOT`) | What the circle in the middle of the map says, up to ten characters; once a model answers, its family stands there instead |
+| `coreName` | Brain icon | Optional label of up to ten characters in place of the brain icon. A known model name takes precedence over both. |
 | `contextWindowLimit` | `128000` | Tokens the ring is full at |
 | `layout` | `you-top` | `you-top` / `you-bottom` |
 | `language` | `en` | `en`, `ru`, `es`, `fr`, `de`, `it` or `pt` |

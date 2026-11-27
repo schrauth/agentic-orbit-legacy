@@ -3,6 +3,11 @@
 import type { Palette } from '../palette'
 import { n1, INNER_SEATS, OUTER_SLOTS, orbitRadius, PLANET } from './geometry'
 import type { Point } from './geometry'
+import { AGENT_HOLD_MS, AGENT_FADE_MS } from './durations'
+
+/** A planet is on the map until its hold and fade have both finished. */
+export const isAgentVisible = (agent: { goneAt?: number }, now: number): boolean =>
+  agent.goneAt === undefined || now - agent.goneAt < AGENT_HOLD_MS + AGENT_FADE_MS
 
 /** The seat a subagent holds while it is on the map: its ring, its place on that ring, and the hue its planet wears. */
 export type Seat = { ring: number; slot: number; hue: number }

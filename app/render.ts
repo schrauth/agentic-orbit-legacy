@@ -11,6 +11,20 @@ export type RenderActions = {
 
 let expanded: string | undefined
 
+export function renderMap(view: Pick<ViewProjection, 'svg' | 'alt' | 'width' | 'mapWidth'>): void {
+  const map = document.getElementById('map')
+  if (map === null) return
+  map.innerHTML = view.svg
+  const svg = map.querySelector('svg')
+  if (svg !== null) {
+    svg.setAttribute('role', 'img')
+    svg.setAttribute('aria-label', view.alt)
+    svg.style.width = view.width === undefined ? '100%' : `${view.width}px`
+    svg.style.maxWidth = view.width === undefined ? `${view.mapWidth}px` : '100%'
+    svg.style.height = 'auto'
+  }
+}
+
 export function renderView(view: ViewProjection, actions?: RenderActions): void {
   const map = document.getElementById('map')
   const feed = document.getElementById('feed')
@@ -26,15 +40,7 @@ export function renderView(view: ViewProjection, actions?: RenderActions): void 
     return
   }
 
-  map.innerHTML = view.svg
-  const svg = map.querySelector('svg')
-  if (svg !== null) {
-    svg.setAttribute('role', 'img')
-    svg.setAttribute('aria-label', view.alt)
-    svg.style.width = view.width === undefined ? '100%' : `${view.width}px`
-    svg.style.maxWidth = view.width === undefined ? `${view.mapWidth}px` : '100%'
-    svg.style.height = 'auto'
-  }
+  renderMap(view)
   counts.textContent = view.counts
   feed.innerHTML = view.rows
     .map(row => {

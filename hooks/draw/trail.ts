@@ -3,6 +3,7 @@
 import type { Entry, StationId } from '../../types'
 import type { Palette } from '../palette'
 import { clock, indexOf, leg, n1 } from './geometry'
+import type { Point } from './geometry'
 import { TRAIL_HOLD_MS, TRAIL_FADE_MS } from './durations'
 
 const TRAIL_STOPS = 7
@@ -39,14 +40,14 @@ export function isThinking(entries: readonly Entry[]): boolean {
   return false
 }
 
-export function trail(entries: readonly Entry[], now: number, c: Palette, isStill: boolean, shift: number): string {
+export function trail(entries: readonly Entry[], now: number, c: Palette, isStill: boolean, shift: number, pointAt: (i: number) => Point): string {
   const stops = routeOf(entries)
   let out = ''
   for (let k = 1; k < stops.length; k++) {
     const from = stops[k - 1]
     const to = stops[k]
     if (from === undefined || to === undefined) continue
-    const { path, end } = leg(indexOf(from.station), indexOf(to.station), shift)
+    const { path, end } = leg(indexOf(from.station), indexOf(to.station), shift, pointAt)
     const isHead = k === stops.length - 1
     const age = now - to.at
     if (age >= TRAIL_HOLD_MS + TRAIL_FADE_MS) continue

@@ -5,7 +5,8 @@ import { describeNow, foldRows, nowParts } from './feed'
 import type { Setup } from './setup'
 import { STATIONS } from './setup'
 
-export type ViewOptions = { width?: number; hidden?: boolean }
+/** agentsPosition is a live drawing sample, from 0 (normal ring) to 1 (outside). */
+export type ViewOptions = { width?: number; hidden?: boolean; agentsPosition?: number }
 
 /** The widths, in CSS pixels, the map may be drawn at; past the last it is as wide as the pane. */
 export const ZOOMS: readonly number[] = [180, 220, 260, 310, 370, 440, 530, 570, 620, 660]
@@ -56,7 +57,7 @@ export function projectView(board: Board, now: number, setup: Setup, options: Vi
 
   return {
     type: 'view',
-    svg: options.hidden === true ? '' : drawMap(board, now, setup),
+    svg: options.hidden === true ? '' : drawMap(board, now, setup, options.agentsPosition),
     alt: `${t.title}. ${describeNow(board, t)}`,
     nowline: `${nowPartsValue.what}${nowPartsValue.meter === '' ? '' : `   ${nowPartsValue.meter}`}`,
     counts: STATIONS.filter(station => (board.counts[station.id] ?? 0) > 0)
