@@ -203,6 +203,34 @@ test('Agents uses one center for the tile, orbits, spokes, effects and route in 
   }
 })
 
+test('a fading leg is redrawn at the opacity its fade has reached, not at full strength', () => {
+  const entry = (station, startedAt) => ({ id: `${station}-${startedAt}`, station, label: station, startedAt, from: 'core', status: 'ok', endedAt: startedAt })
+  const now = 200_000
+  const board = { counts: {}, entries: [entry('files', now - 90_000), entry('shell', now - 50_000)] }
+  const svg = projectView(board, now, setupFrom({ language: 'en' })).svg
+  const leg = svg.match(/<path d="M[^"]+" fill="none" stroke="[^"]+" stroke-width="1\.5"[^>]*opacity="([^"]+)"[^>]*>.*?<animate attributeName="opacity" values="([^"]+);0" begin="([^"]+)" dur="([^"]+)"/)
+  assert.ok(leg, 'the head leg carries its fade')
+  // Ten of the twenty fade seconds are gone: the leg shows half its 0.62 strength and finishes in ten.
+  assert.equal(leg[1], '0.3')
+  assert.equal(leg[2], '0.3')
+  assert.equal(leg[3], '0.000s')
+  assert.equal(leg[4], '10.000s')
+})
+
+test('a leg redrawn while drawing itself carries the dash offset it has reached', () => {
+  const entry = (station, startedAt) => ({ id: `${station}-${startedAt}`, station, label: station, startedAt, from: 'core', status: 'ok', endedAt: startedAt })
+  const now = 200_000
+  const board = { counts: {}, entries: [entry('files', now - 90_000), entry('shell', now - 200)] }
+  const svg = projectView(board, now, setupFrom({ language: 'en' })).svg
+  const leg = svg.match(/stroke-dashoffset="([^"]+)"><animate attributeName="stroke-dashoffset" values="([^"]+);0" begin="([^"]+)" dur="([^"]+)"/)
+  assert.ok(leg, 'the head leg carries its draw')
+  // 200 of 500 ms drawn: 60 % of the line is in, the rest takes 300 ms.
+  assert.equal(leg[1], '0.6')
+  assert.equal(leg[2], '0.6')
+  assert.equal(leg[3], '0.000s')
+  assert.equal(leg[4], '0.300s')
+})
+
 test('the endpoint projection keeps Agents out through the last satellite hold and fade', () => {
   const goneAt = 2000
   const cutoff = goneAt + AGENT_HOLD_MS + AGENT_FADE_MS

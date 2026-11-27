@@ -23,6 +23,7 @@ IDs are stable; append new entries.
 | Area | Covers | Entries |
 | --- | --- | --- |
 | `app/page` | Browser page, its entry point and served bundle | M-001, M-002 |
+| `hooks/draw` | SVG drawing modules and their SMIL animations | M-003 |
 
 ### M-001: A browser module escaped the page bundle
 
@@ -52,3 +53,20 @@ IDs are stable; append new entries.
   instead of reaching for width. A panel's width is a design constant
   (currently 480 px), never a function of its content; check with a long-token
   probe in a headless browser.
+
+### M-003: A redrawn SMIL element painted at full strength mid-fade
+
+- **Area:** `hooks/draw`
+- **Symptom:** A route leg — the curved trail line — sometimes flashed bright again
+  while fading out. It only appeared while the map was being replaced often, such
+  as during a planet's glide or a board event.
+- **Cause:** `trail()` wrote the leg's full design opacity as the static `opacity`
+  attribute and began the fade animation in the past. The page replaces the whole
+  SVG (`map.innerHTML`) on every redraw, so the new path painted at that static
+  value for the frame before SMIL applied the mid-fade value. `effects.ts` had
+  already solved this with `fadeAt()`; `trail()` had not adopted it.
+- **Rule:** An element that carries an SMIL fade writes the value the fade has
+  reached into both its static attribute and the animation's first value
+  (`fadeAt`), never the design strength — a redraw continues an animation instead
+  of restarting it. This holds for every redrawn, animated attribute, including
+  the endpoint dot and the dash-draw offset.
