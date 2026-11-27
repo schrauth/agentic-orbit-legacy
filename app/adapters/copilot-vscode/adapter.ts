@@ -110,5 +110,5 @@ export const copilot: Adapter = {
     ]
   },
 
-  setupDefaults: { coreName: 'COPILOT', memoryServers: ['memory'] },
+  setupDefaults: { coreName: 'CORE', memoryServers: ['memory'] },
 }
