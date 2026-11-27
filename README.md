@@ -21,11 +21,13 @@ Inspired from [lot-map](https://github.com/alexeyw/lot-map) by Aleksei Volodin.
 
 ## Get started
 
-**New here?** Start with the [quick setup for VS Code + GitHub Copilot](docs/app.md). It walks through the one-time hook installation and starting the local map. Watching a project only reads its events file; the one-time setup writes hook files into that project. Back up an existing `.github/hooks/hooks.json` before installing, because the installer replaces it.
+1. Follow the [VS Code + Copilot setup](docs/app.md#first-run) to install the hooks and start the map server.
+2. Open the map at <http://127.0.0.1:8318>.
+3. Start a new Copilot chat and send a message. You'll see its activity on the map.
 
-- **[User guide](docs/usage.md)** — stations, map, hooks and settings.
-- Using another IDE or agent host? See [setup instructions](docs/other-hosts.md) and [what a host needs](app/adapters/README.md).
+**Optional:** If you use your own model endpoint, you can [enable the context ring](docs/app.md#start-the-map-and-loopback-proxy-together).
 
+Using a different IDE? See the [setup for other IDEs and agent hosts](docs/other-hosts.md).
 
 ## How it works
 
@@ -40,6 +42,7 @@ The adapter is the host-specific part. The event format is stable, so another ID
 
 ## More documentation
 
+- [User guide](docs/usage.md)
 - [Memory, Skills and Hooks](docs/memory-skills-hooks.md)
 - [Hooks and the event format](docs/hooks.md)
 - [Development and visual previews](docs/development.md)

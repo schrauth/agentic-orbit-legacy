@@ -22,7 +22,7 @@ npm start -- init "/absolute/path/to/your/project"
 
 **Important:** If the project already has `.github/hooks/hooks.json`, back it up first. The installer replaces that file.
 
-Start the map from `app/`, using the same absolute project path:
+Start the map server from `app/`, using the same absolute project path. **If you use the models included with GitHub Copilot, this is the only start command you need.** Those models do not use the loopback proxy.
 
 ```bash
 npm start -- --workspace "/absolute/path/to/your/project"
@@ -39,6 +39,18 @@ The observer is enough to show normal Copilot activity. **Memory**, **Skills** a
 - **Hooks** lights only when a project's own `preToolUse` guard refuses a call and reports it. The app does not install a guard.
 
 [Memory, Skills and Hooks](./memory-skills-hooks.md) explains each setup, with examples and what stays dark.
+
+### Start the map and loopback proxy together
+
+Use the loopback proxy only if you bring your own OpenAI-compatible Chat Completions endpoint and want the map to show model requests and token usage in the context ring. The proxy is off by default and is not required for workspace hook activity.
+
+To start both, run this from `app/` **instead of** the server-only command above:
+
+```bash
+npm start -- --workspace "/absolute/path/to/your/project" --proxy "https://llm.example.com/v1"
+```
+
+Replace `https://llm.example.com/v1` with your model server's base URL. Then set the custom model's base URL in your client to `http://127.0.0.1:8317/v1` so its requests go through the proxy. The map still opens at <http://127.0.0.1:8318>. If you set `--proxy-port`, use that port in the client's base URL instead.
 
 ## Other hosts and advanced options
 

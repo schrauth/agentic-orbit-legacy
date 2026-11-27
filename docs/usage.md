@@ -71,7 +71,7 @@ A memory call flies as a **solid pulse** in a colour of its own, and the plain n
 
 ### The context window
 
-The ring around the centre fills as the session goes, with the percentage above the name. It turns amber at 70% and red at 90%. It needs the loopback proxy; see [How it sees Copilot work](#how-it-sees-copilot-work).
+The ring around the centre fills as the session goes, with the percentage above the name. It turns amber at 70% and red at 90%. With Copilot, the ring gets token counts when a custom model endpoint is used through the [loopback proxy](#the-loopback-proxy).
 
 ### A change of model
 
@@ -116,7 +116,7 @@ If you write such a guard, keep it safe: deny only on an explicit rule match, an
 
 ### The loopback proxy
 
-The proxy is optional and supplies the context-window ring. Point your custom model's base URL at `http://127.0.0.1:8317/v1` (see [Setup](#setup)). It forwards every request to your on-prem LLM unchanged — streamed, unbuffered — while reading token usage from the stream and appending a `modelStep` line to the shared events file. The map shows those model steps.
+Built-in Copilot models do not use the proxy. If you bring your own OpenAI-compatible Chat Completions endpoint and want context-window telemetry, see [Start the map and loopback proxy together](./app.md#start-the-map-and-loopback-proxy-together) for the command and the base URL to set in your model client. The proxy forwards requests to your configured model endpoint and appends a `modelStep` line to the shared events file for each measured chat request. The map shows those steps and uses the prompt-token counts for the ring.
 
 ### Other agent hosts
 
@@ -143,7 +143,7 @@ The app reads its setup from a JSON file passed with `--config` (see [Installati
 | `memoryPaths` | `[]` | Path fragments: a file path holding one reads as Memory |
 | `memoryLabels` | `[]` | MCP tool relabelings as `tool=name`, e.g. `search=wiki` |
 
-The proxy has no config key: it is started with `--proxy <baseUrl>` and `--proxy-port` (default `8317`); the events file's place is a CLI flag (`--events-file`) or derived from the `--workspace` path.
+The proxy has no config key: it is started with `--proxy <baseUrl>`. Use `--proxy-port` only to override the default port `8317`. The events file's place is a CLI flag (`--events-file`) or derived from the `--workspace` path.
 
 ## Privacy
 
