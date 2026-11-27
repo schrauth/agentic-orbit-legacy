@@ -10,8 +10,9 @@ import type { Strings } from './text'
 
 export const STATIONS: { id: StationId; icon: string }[] = [
   { id: 'you', icon: `${ring(0, -3.6, 3.4)}M-6.5 8c0-4 3-6.2 6.5-6.2s6.5 2.2 6.5 6.2` },
-  { id: 'model', icon: 'M-5 -5h10v10h-10zM-2 -8.5v3.5M2 -8.5v3.5M-2 5v3.5M2 5v3.5M-8.5 -2h3.5M-8.5 2h3.5M5 -2h3.5M5 2h3.5' },
-  { id: 'memory', icon: `M-5 4.5L0 -5L6 3.5M-5 4.5L6 3.5${ring(-5, 4.5, 2.1)}${ring(0, -5, 2.1)}${ring(6, 3.5, 2.1)}` },
+  { id: 'model', icon: 'M-5.5 -5.5h11v11h-11zM-2 -8.5v3M2 -8.5v3M-2 5.5v3M2 5.5v3M-8.5 -2h3M-8.5 2h3M5.5 -2h3M5.5 2h3' },
+  // Stored knowledge: a drum of stacked disks, not a molecule.
+  { id: 'memory', icon: 'M-6.5 -5.5a6.5 2.6 0 1 0 13 0a6.5 2.6 0 1 0 -13 0M-6.5 -5.5v11a6.5 2.6 0 0 0 13 0v-11M-6.5 0a6.5 2.6 0 0 0 13 0' },
   { id: 'files', icon: 'M-5.5 -8h7.5l3.5 3.5v12.5h-11zM2 -8v3.5h3.5' },
   { id: 'shell', icon: 'M-7.5 -5l5 5l-5 5M0 6h7.5' },
   { id: 'web', icon: `${ring(0, 0, 7.8)}M-7.8 0h15.6M0 -7.8c-4.2 4.2 -4.2 11.4 0 15.6M0 -7.8c4.2 4.2 4.2 11.4 0 15.6` },
