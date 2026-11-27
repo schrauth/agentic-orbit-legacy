@@ -79,9 +79,7 @@ The centre and the **Model** station ring for a few seconds, and the feed gets a
 
 ### Subagents
 
-The **Agents** station sits on the main station ring when no planet is visible. When the first planet appears, the station glides outward to make room. It glides back only after the last planet has fully faded. Each glide takes about two seconds; with reduced motion, the station switches positions immediately.
-
-Each active subagent circles **Agents** as a small planet on its own orbit; its calls start there. The first four take the four inner rings, one each; later subagents share one wide outer ring. A lap takes about 28 to 50 seconds, depending on the ring. A planet keeps its ring, place and colour while it is on the map, and its seat opens only after it has fully faded. Every planet has its own hue; above six agents, the hues repeat. The legend names each colour with the subagent's short description. A finished subagent keeps circling for a minute before it fades.
+The **Agents** station sits far beyond the station ring and is marked by a pixel-alien icon. Each active subagent circles it as a small planet on its own orbit; its calls start there. The first four take the four inner rings, one each; later subagents share one wide outer ring. A planet keeps its ring, place and colour while it is on the map, and its seat opens only after it has fully faded. Every planet has its own hue; above six agents, the hues repeat. The legend names each colour with the subagent's short description. A finished subagent keeps circling for a minute before it fades.
 
 ### The answer
 
