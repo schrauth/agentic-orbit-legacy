@@ -387,3 +387,20 @@ test('routeOf keeps the stops in order and counts a revisited station once', () 
   const long = Array.from({ length: 12 }, (_, i) => entry('files', i * 100))
   assert.ok(routeOf(long).length <= 7)
 })
+
+test('routeOf keeps the previous turn stop when the next prompt arrives at the Operator', () => {
+  const entry = (station, at, from = 'core') => ({ station, from, startedAt: at, status: 'ok', endedAt: at, label: 'x' })
+  // The turn-end row closes the Operator's stop; the next prompt's inbound row must not refresh it,
+  // or the last leg (Files -> Operator) would be redrawn with a fresh lifetime.
+  const prompt = routeOf([
+    entry('files', 100),
+    { ...entry('you', 200), mark: 'done' },
+    entry('you', 300, 'inbound'),
+  ])
+  assert.deepEqual(prompt.map(s => s.station), ['files', 'you'])
+  assert.equal(prompt[1].at, 200)
+  // A core row at the Operator — a tool such as ask_followup_question — still refreshes the stop.
+  const tool = routeOf([entry('you', 200), entry('you', 300)])
+  assert.deepEqual(tool.map(s => s.station), ['you'])
+  assert.equal(tool[0].at, 300)
+})
