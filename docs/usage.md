@@ -43,43 +43,51 @@ The stations go by the command's *name*, not what it does:
 
 ## Reading the map
 
-A pulse flies out when something starts and returns when it ends. Refusals and errors turn red. Your own message comes the other way: a hollow pulse on a dashed line, from **Operator** to the centre.
+The map has two layers. The **live layer** shows who is working: a pulse leaves an origin and flies to a station. The **wear layer** shows where work has gone: each station's spoke thickens with use. A straight line runs only between an origin — the centre, or a subagent's planet — and a station, never between two stations. Lines between stations are the route, and they bend.
 
-### The route
+### The still map
 
-A thin line joins the last few stations the main loop went through, in order, and its newest leg draws itself. A leg stays for 40 seconds and then fades over 20, so a minute after the work stops only the spokes are left — their thickness keeps where the work went. Model steps are left out, or every leg would pass through **Model**.
+Ten stations sit on a ring around the centre, each joined to it by one spoke. A spoke grows thicker and brighter the more its station is used, and every call counts, whether the main loop or a subagent made it. At the end of a session the spokes keep where the work went.
 
-### Worn spokes
+A thin line joins the last seven stations the main loop went through, in order, and its newest leg draws itself. A leg stays for 40 seconds and then fades over 20, so a minute after the work stops only the spokes are left. Model steps are left out, or every leg would pass through **Model**.
 
-A spoke grows thicker and brighter the more its station is used, so at the end of a session the map shows where the work went. Every call at a station counts toward its spoke, whether the main loop or a subagent made it: there is one spoke per station, from the centre.
+### What moves
 
-### How long a call runs
+A call sends a pulse from its origin to its station, and a smaller one returns when it ends. Refusals and errors turn it red. Your own message comes the other way: a hollow pulse on a dashed line, from **Operator** to the centre.
 
 Two clock hands grow around a station while a call runs: the inner one goes round in a minute, the outer one in ten.
 
-### Several calls at once
+Calls that start together fly side by side, and a station with more than one call running carries their number at its top right, such as `×3`.
 
-Calls that start together fly side by side, and the station carries their number, such as `×3`.
+### What stays
 
-### Errors and refusals
+A red dot at a station's top left counts errors and refusals there and stays until your next message.
 
-A red dot with a count stays on a station from an error or a refusal until your next message.
-
-### Memory
-
-A memory call flies as a **solid pulse** in a colour of its own, and the plain number under the station counts them.
-
-### The context window
+A station that has counted calls shows their total in small type under its name.
 
 The ring around the centre fills as the session goes, with the percentage above the model name or brain icon. It turns amber at 70% and red at 90%. It needs the loopback proxy; see [How it sees Copilot work](#how-it-sees-copilot-work).
+
+### How long things last
+
+| Element | Lifetime |
+| --- | --- |
+| Pulse, return, ripple | about a second |
+| Route leg | 40 s, then a 20 s fade |
+| Subagent planet | 60 s after its loop ends, then a 20 s fade |
+| Error and refusal dot | until your next message |
+| Spoke wear | the whole session; a new session starts over |
+
+### Special stations
+
+A memory call flies in a colour of its own, a teal by default, and the number under **Memory** counts its calls. The station lights only for what the setup names; see [Memory is yours to name](#memory-is-yours-to-name).
+
+The **Agents** station marks subagents and glides outward from the ring while any is present, returning when the last planet is gone. Each active subagent circles it as a small planet on its own orbit; its calls start there. The first four take the four inner rings, one each; later subagents share one wide outer ring. A planet keeps its ring, place and colour while it is on the map, and its seat opens only after it has fully faded. Every planet has its own hue; above six agents, the hues repeat. A legend at the map's bottom left names each colour with the subagent's short description.
+
+**Skills** names the skill the model runs in its row; a producer's deliberate refusal lands red on **Hooks** with the tool's name. Both need project setup; see [Memory, Skills and Hooks](./memory-skills-hooks.md).
 
 ### A change of model
 
 The centre and the **Model** station ring for a few seconds, and the feed gets a row such as `gpt 5.2 → gpt 5.2 high`.
-
-### Subagents
-
-The **Agents** station sits far beyond the station ring and is marked by a pixel-alien icon. Each active subagent circles it as a small planet on its own orbit; its calls start there. The first four take the four inner rings, one each; later subagents share one wide outer ring. A planet keeps its ring, place and colour while it is on the map, and its seat opens only after it has fully faded. Every planet has its own hue; above six agents, the hues repeat. The legend names each colour with the subagent's short description. A finished subagent keeps circling for a minute before it fades.
 
 ### The answer
 
