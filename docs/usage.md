@@ -98,7 +98,7 @@ Under the map are the current activity line and the last rows:
 | `✕` | failed or blocked |
 | `◆` | a change of model |
 
-Finished calls that follow one another at one station fold into one row, marked `+2` for the two it also stands for. While the model thinks — the person's message open, no call running, the centre breathing — the line says so; an open call or the finished turn takes the words back. The map has no zoom or fold controls: it scales with the window, and the looks menu at the top bar tunes the rest.
+Finished calls that follow one another at one station fold into one row, marked `+2` for the two it also stands for. The line names an open call first; when no call is open but a subagent is still working between its calls, it names that subagent as `Agents: <name>`, with the other active subagents counted. While the model thinks — the person's message open, no call running, no subagent at work, the centre breathing — the line says so; an open call or the finished turn takes the words back, and a new message or the turn's end closes any subagent seat still open. The map has no zoom or fold controls: it scales with the window, and the looks menu at the top bar tunes the rest.
 
 ## How it sees Copilot work
 
